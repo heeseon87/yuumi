@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working in this
 
 `yuumi` is a **Claude Code plugin marketplace** (2.0). Two plugins, listed in `.claude-plugin/marketplace.json`:
 
-- **`plugins/yuumi`** (relative source) — the Tokyo Night statusline (`skills/statusline-setup/assets/statusline.mjs`) and seven skills: `interview`, `edit`, `explain`, `review`, `statusline-setup`, `statusline-doctor`, `crayon-theme-setup`. Commands are `/yuumi:<skill>`.
+- **`plugins/yuumi`** (relative source) — the Tokyo Night statusline (`skills/statusline-setup/assets/statusline.mjs`) and nine skills: `interview`, `edit`, `explain`, `ww`, `artifact-style`, `review`, `statusline-setup`, `statusline-doctor`, `crayon-theme-setup`. Commands are `/yuumi:<skill>`.
 - **`duet`** (`git-subdir` source: `mod/` of [heeseon87/duet](https://github.com/heeseon87/duet)) — the terminal mod for the Duet app. Its code, tests and version live in the duet repo; this repo only lists it.
 
 Users install with `/plugin marketplace add heeseon87/yuumi` then `/plugin install <plugin>@yuumi`. Claude Code only: the 1.x `npx skills` channel (Codex, Cursor, Hermes …) was retired in 2.0, along with the `design`, `explain-detail`, `implement`, `pretty`, `teach-me` and `update` skills. The old `explain-fast` is now `explain`.
@@ -17,7 +17,7 @@ Publishing is "commit + push to `main`". Users update with `/plugin update <plug
 
 **Before every push**, bump the version of each plugin you changed:
 
-- `yuumi`: `plugins/yuumi/.claude-plugin/plugin.json` → `version`, and the `version:` frontmatter in every `plugins/yuumi/skills/<name>/SKILL.md` (all seven). Keep them uniform.
+- `yuumi`: `plugins/yuumi/.claude-plugin/plugin.json` → `version`, and the `version:` frontmatter in every `plugins/yuumi/skills/<name>/SKILL.md` (all nine). Keep them uniform.
 - `duet`: released from the duet repo (`mod/.claude-plugin/plugin.json` → `version`, then push there). Users get the commit `.claude-plugin/marketplace.json` pins by `sha`, so every mod release also moves that `sha` here to the duet commit that bumped the version, then pushes. A stale `sha` keeps installing the old mod.
 
 Supporting files for a skill live **inside that skill's directory** (`assets/`), so the skill can find them from its own base directory.

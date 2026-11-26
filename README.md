@@ -19,7 +19,7 @@ Two plugins, from one marketplace:
 
 | Plugin | What it is | Platforms |
 |--------|------------|-----------|
-| **`yuumi`** | Tokyo Night statusline (HUD) + workflow skills: `interview`, `edit`, `explain`, `review`, plus `statusline-setup` / `statusline-doctor` and the `crayon-theme-setup` terminal theme | macOS · Linux · Windows |
+| **`yuumi`** | Tokyo Night statusline (HUD) + workflow skills: `interview`, `edit`, `explain`, `ww`, `artifact-style`, `review`, plus `statusline-setup` / `statusline-doctor` and the `crayon-theme-setup` terminal theme | macOS · Linux · Windows |
 | **`duet`** | Terminal mod for [Duet](https://github.com/heeseon87/duet): read and change Duet's design maps from Claude Code, take comments and decisions sent from Duet, connect and pin a map with `/duet <map>` | wherever Duet runs (tested on macOS) |
 
 ## Install
@@ -68,6 +68,15 @@ Reads a plan/spec file and **interviews you in depth** with pointed, non-obvious
 Explains a topic pitched at a first-year junior in its field, as **big ASCII diagrams and few words in the chat**, with the prose set as marginalia beside each line. No HTML, no browser.
 - **Use it when** you want the picture now, in the terminal.
 - **Output:** the explanation in the conversation itself.
+
+#### `/yuumi:ww [topic]` — a picture explainer for someone who knows nothing about it
+Explains a topic to a complete beginner as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`. The form comes from the topic itself (a map for a route, a loop for a life cycle), and the page answers the question where it opens.
+- **Use it when** the picture deserves a page you can keep or share, not just a terminal sketch.
+- **Output:** a published artifact, plus a two- or three-sentence answer in chat.
+
+#### `/yuumi:artifact-style` — the house style for HTML artifacts
+The look `ww` uses, callable on its own: width chosen per page for readability, one sentence per line, and a light crayon paper theme (tokens, fonts, wobble and paper grain in `assets/starter.html`, which holds the theme only, never a page structure). It ends with a headless-Chrome render check that repeats until no sentence wraps and no label overlaps.
+- **Use it when** you want any artifact in this style.
 
 #### `/yuumi:review [PR number / branch / diff / file]` — understand someone else's change before you judge it
 Reviewing a change is hard because the real work is *understanding* it, and understanding has to come before any verdict. This walks you top-down through a PR, branch, or diff you didn't write, **building the mental model in dialogue** instead of handing you a passive summary: it opens with *why* the change exists before *what* it did, lays out a route through the parts so you always know where you are, draws rough ASCII sketches wherever you'd otherwise juggle structure in your head, and hands *you* the next prediction to make rather than making it for you. The judgment that follows stays yours — it builds the understanding, it doesn't rubber-stamp a verdict into your hands.
