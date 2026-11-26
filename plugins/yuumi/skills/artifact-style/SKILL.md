@@ -1,7 +1,7 @@
 ---
 name: artifact-style
 description: House style for HTML artifacts - width chosen per page for readability, one sentence per line, crayon theme. Use when the user types /yuumi:artifact-style or another skill (such as yuumi:ww) calls it; plain artifact requests do not load it.
-version: 2.0.11
+version: 2.0.12
 ---
 
 # Artifact style
@@ -28,7 +28,7 @@ The user's words win over this skill; this skill wins over the generic `artifact
 ## Layout
 
 - Width is chosen per page, and per part, for readability. There is no default or minimum width. Start from what the content holds (the widest picture plus the longest sentence, plus a moderate gap) and pick the width that reads best for it.
-- Go wide only when wide reads better: a picture and its text side by side, a long sentence that would otherwise wrap, columns that must be compared at a glance. When the content reads as well or better narrow (a single column of text, a small picture), keep it narrow. Boxes stacked one above another share one width, set by the one that needs the most, and each centers its content inside it; boxes of different widths look ragged. Break this only for a part that is deliberately different, such as one full-bleed picture.
+- Go wide only when wide reads better: a picture and its text side by side, a long sentence that would otherwise wrap, columns that must be compared at a glance. When the content reads as well or better narrow (a single column of text, a small picture), keep it narrow.
 - Whitespace is a tool, not a default. Large empty areas inside a box (a gap wider than the content beside it, an empty right half, padding taller than the text) mean the box is too big: shrink the box or the gap, rather than leaving the space.
 - Vary spacing on purpose: tight inside a group that belongs together, more between groups. Pick values per page; no fixed gap or padding is required.
 - Let a sentence, row or label that would wrap on a narrow page run on one line.
