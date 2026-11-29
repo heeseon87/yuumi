@@ -75,7 +75,7 @@ Explains a topic to a complete beginner as **one HTML artifact with big pictures
 - **Output:** a published artifact, plus a two- or three-sentence answer in chat.
 
 #### `/yuumi:artifact-style` — the house style for HTML artifacts
-The look `ww` uses, callable on its own: width chosen per page for readability, one sentence per line, and a light crayon paper theme (tokens, fonts, wobble and paper grain in `assets/starter.html`, which holds the theme only, never a page structure). It ends with a headless-Chrome render check that repeats until no sentence wraps and no label overlaps.
+The look `ww` uses, callable on its own: a crayon sketchbook page, where drawings and handwriting sit straight on the paper.
 - **Use it when** you want any artifact in this style.
 
 #### `/yuumi:review [PR number / branch / diff / file]` — understand someone else's change before you judge it
