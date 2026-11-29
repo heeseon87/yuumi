@@ -1,34 +1,13 @@
-<title>페이지 이름</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>Page name</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
 <style>
-/* 크레용 테마만 담았다. 페이지 구조는 주제에 맞게 새로 짠다. */
-:root {
-  --paper: #efe6d3; --sheet: #fffcf5; --ink: #2a2520; --ink-soft: #6b6157;
-  --blue: #2c55c4; --orange: #c25a2c; --green: #2f6b2a; --line: #d9cdb4; --wash: #f3ead6;
-  --f-head: 'Gaegu', 'Gowun Dodum', cursive; --f-body: 'Gowun Dodum', system-ui, sans-serif; --f-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --hand: 255px 14px 225px 16px / 16px 225px 14px 255px;
-  color-scheme: light;
-}
-* { box-sizing: border-box; }
-body {
-  background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 18px; line-height: 1.7;
-  word-break: keep-all; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 40px 64px;
-}
+/* Body font and paper grain only. The paper color, palette, heading and label fonts, and layout are made for the topic. */
+body { font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-size: 18px; line-height: 1.7; word-break: keep-all; }
 body::before, body::after { content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none; background-size: var(--grain-size, 640px); background-attachment: fixed; }
 body::before { background-image: var(--grain-light); mix-blend-mode: color-dodge; }
 body::after { background-image: var(--grain-dark); mix-blend-mode: multiply; }
-h1, h2, h3 { font-family: var(--f-head); font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
-p { margin: 0; }
-svg { display: block; max-width: 100%; height: auto; }
-svg text { font-family: var(--f-body); } /* 색은 fill 속성으로. 여기서 fill을 주면 속성을 덮는다 */
 </style>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
-</svg>
 
 <script>
 (function grain() {
