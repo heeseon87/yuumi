@@ -70,9 +70,9 @@ Explains a topic pitched at a first-year junior in its field, as **big ASCII dia
 - **Output:** the explanation in the conversation itself.
 
 #### `/yuumi:ww [topic]` — a picture explainer for someone who knows nothing about it
-Explains a topic to a complete beginner as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`. The form comes from the topic itself (a map for a route, a loop for a life cycle), and the page answers the question where it opens.
+Explains a topic to a complete beginner as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`.
 - **Use it when** the picture deserves a page you can keep or share, not just a terminal sketch.
-- **Output:** a published artifact, plus a two- or three-sentence answer in chat.
+- **Output:** a published artifact.
 
 #### `/yuumi:artifact-style` — the house style for HTML artifacts
 The look `ww` uses, callable on its own: a crayon sketchbook page, where drawings and handwriting sit straight on the paper.

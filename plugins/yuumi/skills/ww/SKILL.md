@@ -1,14 +1,14 @@
 ---
 name: ww
 description: Picture explainer of a topic as a crayon-style HTML artifact, for someone who knows nothing about it. Use when the user types /yuumi:ww <topic>; plain explain or artifact requests do not load it.
-version: 2.0.15
+version: 2.0.16
 argument-hint: [topic]
 ---
 
 # ww
 
+Explain like I'm someone who knows nothing about this topic, using a HTML artifact with big pictures and few words.
+
 Topic: $ARGUMENTS
 
-1. Set the content: explain the topic to someone who knows nothing about it, with big pictures and few words.
-2. Load the `yuumi:artifact-style` skill for the look.
-3. Publish the page. When the topic is a question, answer it where the page opens and in chat in two or three sentences beside the link.
+Load the `yuumi:artifact-style` skill for the look.
