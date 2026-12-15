@@ -69,8 +69,8 @@ Explains a topic pitched at a first-year junior in its field, as **a run of ASCI
 - **Use it when** you want the picture now, in the terminal.
 - **Output:** the explanation in the conversation itself.
 
-#### `/yuumi:ww [topic]` — a picture explainer for someone who knows nothing about it
-Explains a topic to a complete beginner as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`.
+#### `/yuumi:ww [topic]` — a picture explainer for someone three years into the field
+Explains a topic to someone three years into its field as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`.
 - **Use it when** the picture deserves a page you can keep or share, not just a terminal sketch.
 - **Output:** a published artifact.
 
