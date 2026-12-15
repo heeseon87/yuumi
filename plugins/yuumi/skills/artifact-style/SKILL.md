@@ -6,4 +6,4 @@ version: 2.0.21
 
 A crayon _sketchbook_ page: drawings and handwriting sit straight on the paper.
 
-Start the page from `assets/starter.html`. It gives only the paper color, the body font and the paper grain; the rest is yours.
+Start the page from `assets/starter.html`. It gives only the paper color, the body font, the paper grain and the page width (`main`, 1320px); the rest is yours.
