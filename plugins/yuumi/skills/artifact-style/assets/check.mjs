@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Look at a page before a reader does:  node check.mjs page.html
-   It writes shots/1.png, 2.png ... (one per <section>) and shots/phone.png beside the page, and prints every text
+   It writes shots/1.png, 2.png ... (one per <section>, a tall one goes on in 2b.png, 2c.png; rest-1.png is a drawing
+   between sections) and shots/phone.png beside the page, and prints every text
    or shape that is cut off, crossed by a line, hidden, overlapped or too small. Needs Node 22+ and Chrome (CHROME=/path if elsewhere). */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,6 +21,10 @@ export function inspect(least) {
   const apart = (a, b) => { for (const P of [a, b]) for (let i = 0; i < 4; i++) { const [p, q] = [P[i], P[(i + 1) % 4]], n = [p[1] - q[1], q[0] - p[0]], L = Math.hypot(...n) || 1, on = Q => Q.map(z => (z[0] * n[0] + z[1] * n[1]) / L), A = on(a), B = on(b); if (Math.min(Math.max(...A), Math.max(...B)) - Math.max(Math.min(...A), Math.min(...B)) < 2) return true; } return false; };
   const within = (x, y, P) => { let s = 0; for (let i = 0; i < 4; i++) { const [p, q] = [P[i], P[(i + 1) % 4]], c = (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]); s += Math.sign(c); } return Math.abs(s) === 4; };
   for (const e of D.querySelectorAll('main[data-bad]')) for (const m of JSON.parse(e.dataset.bad)) out.add(m);
+  for (const e of D.querySelectorAll('icon')) out.add(`<icon name="${e.getAttribute('name')}"> is still a tag: run ww/assets/icons.mjs on the page`);
+  for (const e of D.querySelectorAll('[data-icon]')) if (!(e instanceof SVGElement)) out.add(`icon "${e.dataset.icon}" is outside a drawing, where nothing shows: put its tag inside the <svg>`);
+  const unpainted = new Map(); for (const e of D.querySelectorAll('svg :is(path, line, rect, circle, ellipse, polyline, polygon, text, g)')) for (const k of ['stroke', 'fill']) { const v = e.getAttribute(k); const own = v?.match(/^var\(\s*(--[\w-]+)\s*\)$/); if (v && (!CSS.supports(k, v) || own && !getComputedStyle(e).getPropertyValue(own[1]).trim())) { const m = `${e.closest('[data-icon]') ? `icon "${e.closest('[data-icon]').dataset.icon}"` : `<${e.localName}>`} has a colour that does not exist: "${v}"`; unpainted.set(m, 1); } }
+  for (const m of unpainted.keys()) out.add(m);
   let small = [];
   for (const svg of drawings) {
     const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal?.width ? svg.viewBox.baseVal : { x: 0, y: 0, width: R.width, height: R.height }, z = vb.width / R.width, say = m => out.add(`${name(svg)}: ${m}`);
@@ -43,6 +48,7 @@ export function inspect(least) {
       for (const [t, n] of hits) if (n > 1) say(`a line runs through ${t.n}`); }
     T.forEach((a, i) => { for (const b of T.slice(i + 1)) if (!apart(a.q, b.q)) say(`${a.n} overlaps ${b.n}`);
       const [x, y] = [0, 1].map(k => a.q.reduce((s, p) => s + p[k], 0) / 4); if (S.some(s => after(a.e, s.e) && hides(s, x, y))) say(`${a.n} is hidden under a shape`); });
+    for (const e of svg.querySelectorAll('[data-icon]')) { const b = e.getBoundingClientRect(), later = S.filter(s => s.solid && after(e, s.e) && !e.contains(s.e)); let n = 0; for (let i = 0; i < 25; i++) if (later.some(s => hides(s, b.left + b.width * (.1 + .2 * (i % 5)), b.top + b.height * (.1 + .2 * Math.floor(i / 5))))) n++; if (n > 22) say(`icon "${e.dataset.icon}" is hidden under a shape`); }
     const I = [...svg.querySelectorAll('[data-k]')].map(e => ({ k: e.dataset.k, n: `${e.dataset.k} "${e.dataset.n}"`, b: e.dataset.b ? e.dataset.b.split(',').map(Number) : (b => flat([[b.left, b.top], [b.right, b.bottom]]))(e.getBoundingClientRect()), parts: JSON.parse(e.dataset.parts || 'null') }));
     for (const i of I) { const [x0, y0, x1, y1] = i.b.map((v, j) => v / z + (j % 2 ? R.top : R.left)); cut([[x0, y0], [x1, y1]], i.n, 2, rim); }
     T.forEach(a => I.forEach(b => { const [x, y] = lap(a.b, b.b); if (x > 4 && y > 4 && (b.k === 'who' || b.k === 'icon' || !inside(a.b, b.b))) say(`${a.n} runs across ${b.n}`); }));
@@ -65,40 +71,61 @@ export async function chrome(fn) {
   const bin = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(p => fs.existsSync(p));
   if (!bin) throw Error('Chrome not found: set CHROME=/path/to/chrome');
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), proc = spawn(bin, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${prof}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const gone = new Promise(ok => proc.once('exit', ok)); let ws, send;
+  const gone = new Promise(ok => proc.once('exit', ok)), sleep = (ms, v) => new Promise(ok => setTimeout(ok, ms, v).unref()); let ws, send, stopped, stop;
+  const halt = new Promise((_, no) => { stop = s => { stopped = s; no(Error('stopped')); }; }), signals = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 }; halt.catch(() => {}); for (const s in signals) process.once(s, stop); // whoever stops this script stops its Chrome too
   try {
-    const url = await new Promise((ok, no) => { let s = ''; proc.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.once('error', no); proc.once('exit', () => no(Error('Chrome quit: ' + s))); });
-    ws = new WebSocket(url); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-    let id = 0; const wait = new Map(), events = [];
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(Error(m.error.message)) : ok(m.result); } else for (const f of events) f(m); };
-    send = (method, params = {}, sessionId) => new Promise((ok, no) => { wait.set(++id, [ok, no]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+    const url = await new Promise((ok, no) => { let s = ''; proc.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.once('error', no); proc.once('exit', () => no(Error('Chrome quit: ' + s))); sleep(30000).then(() => no(Error('Chrome did not start in 30 s'))); });
+    ws = new WebSocket(url); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(Error('Chrome quit while it was starting')); });
+    let id = 0; const wait = new Map(), events = [], drop = why => { for (const [, no] of wait.values()) no(Error(why)); wait.clear(); }; ws.onclose = () => drop('Chrome quit before the check was done');
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'Inspector.targetCrashed') drop('the page crashed its Chrome tab'); if (m.id) { if (!wait.has(m.id)) return; const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(Error(m.error.message)) : ok(m.result); } else for (const f of events) f(m); };
+    send = (method, params = {}, sessionId, most = 30000) => new Promise((ok, no) => { const n = ++id, timer = setTimeout(() => { wait.delete(n); no(Error(`the page did not answer in ${most / 1000} s: a script on it may never end`)); }, most), end = f => v => { clearTimeout(timer); f(v); }; if (ws.readyState !== 1) return end(no)(Error('Chrome quit before the check was done')); wait.set(n, [end(ok), end(no)]); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
     const open = async (file, width) => {
-      const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), cmd = (m, p) => send(m, p, sessionId), errors = new Set();
+      const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), cmd = (m, p, most) => send(m, p, sessionId, most), errors = new Set(), pending = new Map();
       const size = height => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      await cmd('Page.enable'); await cmd('Runtime.enable'); await cmd('Log.enable'); await size(1000);
-      const loaded = new Promise(ok => events.push(m => { if (m.sessionId !== sessionId) return; const p = m.params; if (m.method === 'Page.loadEventFired') ok(); if (m.method === 'Runtime.exceptionThrown') errors.add((p.exceptionDetails.exception?.description || p.exceptionDetails.text).split('\n')[0]); if (m.method === 'Log.entryAdded' && p.entry.level === 'error') errors.add(p.entry.text); }));
-      await cmd('Page.navigate', { url: pathToFileURL(file).href }); await loaded;
+      await cmd('Page.enable'); await cmd('Runtime.enable'); await cmd('Log.enable'); await cmd('Inspector.enable'); await cmd('Network.enable'); await size(1000);
+      const loaded = new Promise(ok => events.push(m => { if (m.sessionId !== sessionId) return; const p = m.params; if (m.method === 'Page.loadEventFired') ok(1); if (m.method === 'Network.requestWillBeSent') pending.set(p.requestId, p.request.url); if (/^Network\.loadingF/.test(m.method)) pending.delete(p.requestId); if (m.method === 'Runtime.exceptionThrown') errors.add((p.exceptionDetails.exception?.description || p.exceptionDetails.text).split('\n')[0]); if (m.method === 'Log.entryAdded' && p.entry.level === 'error') errors.add(p.entry.text); }));
+      await cmd('Page.navigate', { url: pathToFileURL(file).href });
+      if (!await Promise.race([loaded, sleep(15000)])) { const late = `after 15 s the page still waits for ${[...pending.values()].join(', ') || 'something'}`; if (!(await cmd('Runtime.evaluate', { expression: "document.readyState !== 'loading'" }, 5000)).result.value) throw Error(late); errors.add(late); }
       const run = async (f, arg) => { const v = await cmd('Runtime.evaluate', { expression: `(${f})(${JSON.stringify(arg) ?? ''})`, awaitPromise: true, returnByValue: true }); if (v.exceptionDetails) throw Error(v.exceptionDetails.exception?.description || v.exceptionDetails.text); return v.result.value; };
-      await run(() => document.fonts.ready.then(() => 1)); return { cmd, run, size, errors };
+      await run(() => Promise.race([document.fonts.ready.then(() => 1), new Promise(ok => setTimeout(ok, 5000))])); return { cmd, run, size, errors };
     };
-    return await fn(open);
+    return await Promise.race([fn(open), halt]);
   } finally {
+    for (const s in signals) process.removeListener(s, stop);
     const timer = setTimeout(() => proc.kill(), 3000); if (send && ws.readyState === 1) send('Browser.close').catch(() => {}); else proc.kill();
     await gone; clearTimeout(timer); ws?.close(); proc.stderr.destroy(); // Chrome may start its updater, which keeps this pipe open for minutes
-    fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); if (stopped) process.exitCode = signals[stopped];
   }
 }
 
+// The bands to photograph, one per section. The first and last take in the heading and the footer; a drawing between sections gets its own; what is too tall for Chrome is cut above a drawing.
+const bands = () => {
+  const H = document.documentElement.scrollHeight, at = e => { const b = e.getBoundingClientRect(); return [b.top + scrollY, b.bottom + scrollY]; }, most = 3000, out = [];
+  const S = [...document.querySelectorAll('section')].map(at).filter(([a, b]) => b > a), art = [...document.querySelectorAll('svg, img, canvas')].filter(e => e.getBoundingClientRect().width > 60 && !e.parentElement.closest('svg')).map(at);
+  const cut = (name, a, b, tall) => { for (let i = 0; b - a > 0; i++) { let to = b; if (b - a > tall) to = Math.max(0, ...art.map(([t]) => t).filter(t => t > a + tall / 3 && t <= a + tall)) || a + tall; out.push({ name: name(i), y: a, height: to - a }); a = to; } };
+  if (!S.length) { cut(i => `${i + 1}`, 0, H, 1500); return out; }
+  const gaps = []; let end = 0; for (const [a, b] of [...S].sort((p, q) => p[0] - q[0])) { if (a > end) gaps.push([end, a]); end = Math.max(end, b); } if (H > end) gaps.push([end, H]);
+  const first = S.reduce((p, q) => q[0] < p[0] ? q : p), last = S.reduce((p, q) => q[1] > p[1] ? q : p);
+  if (first[1] <= most) { first[0] = 0; } if (H - last[0] <= most) last[1] = H;
+  S.forEach(([a, b], n) => cut(i => `${n + 1}${i ? String.fromCharCode(97 + i) : ''}`, a, b, most));
+  let k = 0; for (const [a, b] of gaps) if (art.some(([t, u]) => t >= a - 1 && u <= b + 1) && !S.some(([t, u]) => t <= a + 1 && u >= b - 1)) cut(() => `rest-${++k}`, a, b, most);
+  return out;
+};
+
+export const wipe = shots => { if (fs.existsSync(shots)) for (const f of fs.readdirSync(shots)) if (/^(\d+[a-z]?|rest-\d+|phone)\.png$/.test(f)) fs.unlinkSync(path.join(shots, f)); }; // pictures of an earlier page must not outlive a check that fails
+
 // Screenshots beside the page, and the list of faults: at 1400px, and what only a phone shows.
 export async function check(open, html, shots = path.join(path.dirname(html), 'shots')) {
-  const [d, m] = await Promise.all([open(html, 1400), open(html, 390)]);
-  const [bad, phone, [full, boxes]] = await Promise.all([d.run(inspect, 11), m.run(inspect, 9), d.run(() => { const H = document.documentElement.scrollHeight, box = (y, height) => ({ x: 0, y, width: 1400, height, scale: 1 }), S = [...document.querySelectorAll('section')].map(e => { const b = e.getBoundingClientRect(); return box(b.top + scrollY, b.height); }).filter(b => b.height > 0); return [H, S.length ? S : Array.from({ length: Math.ceil(H / 1500) }, (_, i) => box(i * 1500, Math.min(1500, H - i * 1500)))]; })]);
-  await d.size(Math.ceil(full)); await m.size(1500); fs.mkdirSync(shots, { recursive: true });
-  for (const f of fs.readdirSync(shots)) if (/^(\d+|phone)\.png$/.test(f)) fs.unlinkSync(path.join(shots, f));
+  wipe(shots); const [d, m] = await Promise.all([open(html, 1400), open(html, 390)]);
+  const [bad, phone, plan] = await Promise.all([d.run(inspect, 11), m.run(inspect, 9), d.run(bands)]);
+  await m.size(1500); fs.mkdirSync(shots, { recursive: true });
   const snap = async (q, name, clip) => fs.writeFileSync(path.join(shots, name), Buffer.from((await q.cmd('Page.captureScreenshot', { clip })).data, 'base64'));
-  for (const [i, b] of boxes.entries()) await snap(d, `${i + 1}.png`, b); await snap(m, 'phone.png');
+  await d.cmd('Page.bringToFront'); for (const p of plan) { // one window per band: in a window as tall as a long page, Chrome leaves out some crayon shapes
+    let b = p; for (let i = 0; i < 2; i++) { await d.size(Math.ceil(b.height) + 1); b = (await d.run(bands)).find(q => q.name === p.name) || b; } // a page that measures itself by the window moves
+    await d.run(y => { scrollTo({ top: y, behavior: 'instant' }); return new Promise(ok => { requestAnimationFrame(() => requestAnimationFrame(() => ok())); setTimeout(ok, 1000); }); }, b.y); await snap(d, `${p.name}.png`, { x: 0, y: b.y, width: 1400, height: b.height, scale: 1 }); }
+  await snap(m, 'phone.png');
   const list = [...[...d.errors].slice(0, 5).map(e => `page error: ${e.slice(0, 200)}`), ...bad, ...phone.filter(p => / texts are under | screen$/.test(p) && !bad.includes(p)).map(p => `phone: ${p}`)];
-  console.log(list.length ? list.join('\n') : 'no overlaps, nothing cut off'); console.log(`${html}\n${shots}/1.png to ${boxes.length}.png, phone.png`); return list;
+  console.log(list.length ? list.join('\n') : 'no overlaps, nothing cut off'); console.log(`${html}\n${shots}: ${plan.map(p => p.name).join(' ')} phone (.png)`); return list;
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await chrome(open => check(open, path.resolve(process.argv[2] || 'index.html')));
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) { const html = path.resolve(process.argv[2] || 'index.html'); wipe(path.join(path.dirname(html), 'shots')); try { if (!fs.existsSync(html)) throw Error(`there is no ${html}`); await chrome(open => check(open, html)); } catch (e) { console.log(`not checked: ${e.message}`); process.exitCode ||= 1; } }

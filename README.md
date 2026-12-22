@@ -65,7 +65,7 @@ Reads a plan/spec file and **interviews you in depth** with pointed, non-obvious
 - **Output:** the edited file(s) plus a short summary of every change made.
 
 #### `/yuumi:explain [topic]` — explain like I'm one year into the field, right in the chat
-Explains a topic pitched at a first-year junior in its field, as **a run of ASCII frames in the chat that follow one small running example**: each frame makes one claim, stated in its heading, with the explanation set as margin notes beside the drawing. No HTML, no browser.
+Explains a topic pitched at a first-year junior in its field, as **a few big ASCII cartoons in the chat**: it opens with the one sentence to walk away with, then draws only the steps that lead there. Parts look like what they are, whatever is beside the point shrinks to a blank shape, and the few words sit next to the drawing. No HTML, no browser.
 - **Use it when** you want the picture now, in the terminal.
 - **Output:** the explanation in the conversation itself.
 

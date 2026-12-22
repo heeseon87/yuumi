@@ -1,14 +1,18 @@
 ---
 name: explain
-description: Explain a topic like I'm one year into its field, right in the chat, as ASCII frames that follow one small running example. Use when the user types /yuumi:explain <topic> or wants a quick explainer in the terminal.
-version: 2.0.26
+description: Explain a topic like I'm one year into its field, right in the chat, as a few big ASCII cartoons with very few words. Use when the user types /yuumi:explain <topic> or wants a quick explainer in the terminal.
+version: 2.0.27
 argument-hint: [topic]
 ---
 
-Explain like I'm a junior one year into whatever field this topic belongs to, right in the chat, as a storyboard built on one running example: a cast of rows, requests or objects, small enough to hold in the head, that every frame redraws. Take the cast from the real names and values in the reader's system when the topic lives there; for a general topic, invent values in which the mechanism shows in the value itself. The first frame draws the cast, asks one question of it and gives the answer, so the reader can check every later frame against that answer.
+Explain like I'm a junior one year into the field this topic belongs to, right in the chat, as ASCII cartoons. A cartoon amplifies by simplifying: it draws the one thing that makes the point, big, and everything else shrinks to a blank shape or leaves the picture.
 
-Each frame is an ASCII drawing in a code block that makes one claim, and the claim is the frame's heading, a full sentence in the user's language. What to notice sits beside the drawing: margin notes in the user's language, on the lines they explain, past the drawing's right edge and starting at one column, so the reader takes in the picture and its explanation in one look. A frame changes one thing from the frame before it, and the rows the question is about carry the same mark in every frame, so the reader watches them move. When the topic exists to fix something, draw that failure on the cast before the fix. Number the steps inside a frame that traces a path, and where size changes the picture, project the cast to production scale.
+Open with the one sentence I should walk away with, then draw the few steps that lead there. Each step is one picture, and its heading is that step as a full sentence in my language. The pictures carry one small running example with real names and values, taken from my system when the topic lives there. End with one line that names what you left out, so I can ask for it.
 
-The drawing itself is English, so the columns hold; the user's language lives in the headings and the margin notes. Say the surprising thing where it first matters, and close every question you open or name it as an open decision.
+**Draw things, so that I look before I read.** Every part of the topic gets a shape that looks like what it is and keeps that shape in every picture: a person as `(o_o)`, a server as a box, a database as a can, a queue as a pipe with items in it. Where a few characters cannot make the likeness, as with a lock, the drawing is a box with the name in it: `[LOCK: A]`, held by A. What happens shows in the shapes too: an empty slot, a full one, a blocked arrow, a pile that grew, a bar twice as long. A state that has no shape is one word on the part itself: `waiting`, `idle`, `dead`. A face only says that this is a person, and stays `(o_o)`. Draw with plain ASCII plus box-drawing, block and arrow characters (┌ ─ ┐ │ ╭ ╮ █ ░ ▼); an emoji shifts the columns.
+
+**Spend detail only on the point.** The part the heading talks about is drawn in full; its neighbours are an empty box with a name, and many of the same thing are two or three and a `⋮`. A picture shows only what is new in it.
+
+**Few words.** Inside the drawing, labels of a word or two in English, so the columns hold. Beside it, past the right edge, a short margin note in my language where the picture cannot say it alone. The heading and the margin notes are all the text a picture has.
 
 Topic: $ARGUMENTS

@@ -1,7 +1,7 @@
 ---
 name: wwtoon
 description: Comic-strip explainer of a topic as a crayon-style HTML artifact, for someone three years into its field. Use when the user types /yuumi:wwtoon <topic>; plain explain or artifact requests do not load it.
-version: 2.0.26
+version: 2.0.27
 argument-hint: [topic]
 ---
 

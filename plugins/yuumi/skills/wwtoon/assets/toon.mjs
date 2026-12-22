@@ -44,7 +44,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chrome, check, inspect } from '../../artifact-style/assets/check.mjs';
+import { chrome, check, inspect, wipe } from '../../artifact-style/assets/check.mjs';
 import { INK, ICONS, BODY, MOODS, WEAR, named, feeling, top, tall, drawFace, rr, circle, clamp } from '../../ww-mini/assets/art.mjs';
 
 const HEX = { blue: ['#2c62c8', '#1f4fae'], green: ['#2c8c45', '#1f7235'], amber: ['#dc9a00', '#8a5d00'], red: ['#d63a24', '#c02f1b'], purple: ['#7b46b8', '#653699'], pink: ['#cc4486', '#ad2f6d'], teal: ['#14807a', '#0d645f'], ink: ['#33291f', '#33291f'] };
@@ -185,10 +185,10 @@ export { Scene, W, setMeasure, hex, dark, esc, kit, chrome, inspect };
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const src = path.resolve(process.argv[2] || 'page.mjs'), html = path.join(path.dirname(src), 'index.html');
-const { default: story } = await import(pathToFileURL(src).href), rough = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), 'rough.html');
+wipe(path.join(path.dirname(src), 'shots')); const { default: story } = await import(pathToFileURL(src).href), rough = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), 'rough.html');
 try { fs.writeFileSync(rough, story(kit())); await chrome(async open => { // a rough page first: Chrome measures its words, and index.html is written with the real widths
   const p = await open(rough, 1400);
-  const got = await p.run(async ss => { await document.fonts.load('700 100px Gaegu', ss.join('')); const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return [document.fonts.check('700 100px Gaegu'), ss.map(s => x.measureText(s).width / 100)]; }, [...unknown]);
+  const got = await p.run(async ss => { await Promise.race([document.fonts.load('700 100px Gaegu', ss.join('')), new Promise(ok => setTimeout(ok, 8000))]); const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return [document.fonts.check('700 100px Gaegu'), ss.map(s => x.measureText(s).width / 100)]; }, [...unknown]);
   [...unknown].forEach((s, i) => widths.set(s, got[1][i])); story(kit());
   const more = [...unknown].filter(s => !widths.has(s)); (await p.run(ss => { const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return ss.map(s => x.measureText(s).width / 100); }, more)).forEach((w, i) => widths.set(more[i], w)); // lines that were broken anew
   fs.writeFileSync(html, story(kit())); if (!got[0]) console.log('warning: the Gaegu font did not load, so widths are approximate');
