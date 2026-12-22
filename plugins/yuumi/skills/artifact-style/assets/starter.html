@@ -1,10 +1,12 @@
 <title>Page name</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&display=swap">
 <style>
-/* Paper color, body font, paper grain and page width only. The palette, heading and label fonts, and the rest of the layout are made for the topic. */
+/* Paper, fonts, grain, page width and the crayon only. The palette and the layout are made for the topic. */
 body { background: #efe6d3; font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; font-size: 18px; line-height: 1.7; word-break: keep-all; }
-main { max-width: 1320px; margin: 0 auto; }
+main { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3, svg text { font-family: 'Gaegu', 'Gowun Dodum', cursive; font-weight: 700; }
+h1, h2 { text-decoration: underline .3em rgba(245,197,48,.5); text-underline-offset: -.12em; text-decoration-skip-ink: none; }
 body::before, body::after { content: ''; position: fixed; inset: 0; z-index: 1000; pointer-events: none; background-size: var(--grain-size, 640px); background-attachment: fixed; }
 body::before { background-image: var(--grain-light); mix-blend-mode: color-dodge; }
 body::after { background-image: var(--grain-dark); mix-blend-mode: multiply; }
@@ -28,3 +30,13 @@ body::after { background-image: var(--grain-dark); mix-blend-mode: multiply; }
   lock();
 })();
 </script>
+
+<!-- The crayon. In each drawing, put the shapes in one <g filter="url(#crayon)"> and the text after it, unfiltered.
+     An object is one path drawn four times: fill #fbf6e9, its color at opacity .16, its color at .3 with mask="url(#hatch)", then a 6px outline in its color (4px on a small object).
+     Go over the outlines again, 2px at opacity .6, in a second <g filter="url(#loose)">, leaving out the lines that another object hides. -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="crayon" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="6" result="line"/><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 2.7" result="wax"/><feComposite in="line" in2="wax" operator="in"/></filter>
+<filter id="loose" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="19"/><feDisplacementMap in="SourceGraphic" scale="11"/></filter>
+<pattern id="lines" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 5H11" stroke="#fff" stroke-width="5"/></pattern>
+<mask id="hatch"><rect x="-9999" y="-9999" width="19998" height="19998" fill="url(#lines)"/></mask>
+</defs></svg>

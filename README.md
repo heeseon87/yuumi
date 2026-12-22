@@ -19,7 +19,7 @@ Two plugins, from one marketplace:
 
 | Plugin | What it is | Platforms |
 |--------|------------|-----------|
-| **`yuumi`** | Tokyo Night statusline (HUD) + workflow skills: `interview`, `edit`, `explain`, `ww`, `artifact-style`, `review`, plus `statusline-setup` / `statusline-doctor` and the `crayon-theme-setup` terminal theme | macOS · Linux · Windows |
+| **`yuumi`** | Tokyo Night statusline (HUD) + workflow skills: `interview`, `edit`, `explain`, `ww`, `wwtoon`, `artifact-style`, `review`, plus `statusline-setup` / `statusline-doctor` and the `crayon-theme-setup` terminal theme | macOS · Linux · Windows |
 | **`duet`** | Terminal mod for [Duet](https://github.com/heeseon87/duet): read and change Duet's design maps from Claude Code, take comments and decisions sent from Duet, connect and pin a map with `/duet <map>` | wherever Duet runs (tested on macOS) |
 
 ## Install
@@ -74,8 +74,13 @@ Explains a topic to someone three years into its field as **one HTML artifact wi
 - **Use it when** the picture deserves a page you can keep or share, not just a terminal sketch.
 - **Output:** a published artifact.
 
+#### `/yuumi:wwtoon [topic]` — the same explainer, told as a comic strip
+`ww` as **crayon comic strips**: the parts of the topic become characters with faces, and they tell the story in speech balloons, one step per panel.
+- **Use it when** the topic is something that happens in order, such as a request, a failover or a deploy.
+- **Output:** a published artifact.
+
 #### `/yuumi:artifact-style` — the house style for HTML artifacts
-The look `ww` uses, callable on its own: a crayon sketchbook page, where drawings and handwriting sit straight on the paper.
+The look `ww` and `wwtoon` use, callable on its own: a crayon sketchbook page, where drawings and handwriting sit straight on the paper.
 - **Use it when** you want any artifact in this style.
 
 #### `/yuumi:review [PR number / branch / diff / file]` — understand someone else's change before you judge it

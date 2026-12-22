@@ -1,0 +1,18 @@
+---
+name: wwtoon
+description: Comic-strip explainer of a topic as a crayon-style HTML artifact, for someone three years into its field. Use when the user types /yuumi:wwtoon <topic>; plain explain or artifact requests do not load it.
+version: 2.0.23
+argument-hint: [topic]
+---
+
+# wwtoon
+
+`yuumi:ww`, told as a comic strip.
+
+Topic: $ARGUMENTS
+
+Load the `yuumi:ww` skill with this topic and follow all of it, drawing the page as comic strips that look like `assets/strip.jpg`.
+
+- **Cast.** The real parts of the topic are the characters. Each keeps its real name, has a face, and carries one prop that shows its job: a read-only replica wears glasses, a writer holds a pencil.
+- **Panels.** One step per panel, three or four to a row, stacked on a phone. The characters tell the story themselves, in short speech balloons.
+- **Between strips.** Whatever has no order, such as a structure or a comparison, is one drawing without panels.
