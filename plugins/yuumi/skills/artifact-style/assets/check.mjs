@@ -84,7 +84,8 @@ export async function chrome(fn) {
     return await fn(open);
   } finally {
     const timer = setTimeout(() => proc.kill(), 3000); if (send && ws.readyState === 1) send('Browser.close').catch(() => {}); else proc.kill();
-    await gone; clearTimeout(timer); ws?.close(); fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await gone; clearTimeout(timer); ws?.close(); proc.stderr.destroy(); // Chrome may start its updater, which keeps this pipe open for minutes
+    fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 

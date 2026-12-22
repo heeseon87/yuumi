@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* Story text in, crayon page out:  node draw.mjs <folder> < story.txt  writes <folder>/index.html.
-   The grammar is in yuumi:ww-fast and yuumi:wwtoon-fast. Every position is computed here from the real
+   The grammar is in yuumi:ww-mini and yuumi:wwtoon-mini. Every position is computed here from the real
    Gaegu glyph widths, so nothing opens Chrome. What it can draw is in art.mjs; the crayon itself comes from yuumi:wwtoon. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { INK, W, setMeasure, esc, rr as box, circle, clamp, kit } from '../../wwtoon/assets/toon.mjs';
-import { ICONS, BODY, ALIAS, SPARE, PEOPLE, MOODS, FEEL, WEAR, shapeOf, tall, Figure } from './art.mjs';
+import { Scene, W, setMeasure, esc, kit } from '../../wwtoon/assets/toon.mjs';
+import { INK, ICONS, BODY, SPARE, PEOPLE, WEAR, named, feeling as feel, shapeOf, tall, rr as box, circle, clamp } from './art.mjs';
 
 // Gaegu Bold advance widths in 1/100 em, U+0020 to U+007E. It has no kerning, so a sum is exact.
 const ASCII = [42, 44.5, 43.7, 73.3, 66.9, 76.2, 75.1, 31.7, 44, 44, 55.1, 62, 34.9, 62, 34.3, 45.9, 57.3, 42.7, 52.2, 53.1, 55.4, 49.1, 48.2, 47.5, 54.3, 51.4, 35, 35, 45, 62, 45, 54.4, 76.5, 53.6, 57.3, 54.7, 57.2, 49.3, 49.9, 62.2, 62.7, 38.5, 38.9, 53.9, 44.7, 71.2, 60.7, 56.7, 48.2, 58.7, 51.3, 51.3, 48.7, 57.8, 54.3, 75.3, 55.4, 48.9, 51.1, 52, 45.9, 52, 58.4, 32, 60, 46.6, 46.3, 42.7, 47.7, 47.8, 35.2, 50.4, 48.7, 30.9, 30.6, 42.8, 30.2, 72.9, 47.4, 42.2, 46.5, 46.8, 38.2, 39.4, 34.7, 48.9, 45.2, 64.8, 46.8, 47.3, 39.9, 42, 38.8, 42, 79.3];
@@ -30,7 +30,7 @@ const byLines = (str, size) => { // the narrowest balloon for each number of lin
 
 const problems = [];
 const rr = (x, y, w, h, r) => { if (x + w > 1321) problems.push('a box is cut off at the side of the page'); return box(x, y, w, h, r); };
-class Draw extends Figure {
+class Draw extends Scene {
   constructor(w, panel, where) { super(w, 400, panel); this.where = where; this.boxes = []; }
   text(x, y, s, o = {}) { const { size = 24, anchor = 'middle' } = o, w = W(s, size), l = x - { start: 0, middle: w / 2, end: w }[anchor]; this.boxes.push([l, y - size * .72, l + w, y + size * .16, s]); super.text(x, y, s, o); }
   block(x, y, str, { size = 24, c, max = 300, lines = 3, min = 18, anchor, halo } = {}) { // top line's baseline at y; returns the height used
@@ -41,7 +41,7 @@ class Draw extends Figure {
   actor(x, y, a, k = 1, { side = 1, nameW = 200, bare } = {}) {
     const b = a.body, q = b.w / 2, c = a.colour;
     this.at(x, y, k, () => {
-      if (a.prop) this.line(`M${side * (q - 6)} -46Q${side * (q + 12)} -42 ${side * (q + 20)} -56`, c, 8);
+      if (a.prop) this.line(`M0 -46H${side * (q - 6)}Q${side * (q + 12)} -42 ${side * (q + 20)} -56`, c, 8); // from the middle: the body covers what is behind it
       this.body(b, c, a.mood, a.glasses); this.dress(a);
       if (a.prop) this.at(side * (q + 30), -78, .68, () => this.drawIcon(a.prop, c));
     });
@@ -190,7 +190,7 @@ function stack(sec) {
 // ── story text ──
 function read(src) {
   const story = { title: '', search: '', sections: [], links: [] }, cast = new Map(), declared = [], strangers = new Map(); let sec, frame, now = 0;
-  const pick = (...sets) => w => [w, ALIAS[w]].find(q => sets.some(z => Object.hasOwn(z, q))) || null, icon = w => pick(ICONS)(w) || pick(BODY)(w), body = pick(BODY), feel = w => MOODS.includes(w) ? w : Object.hasOwn(FEEL, w) ? FEEL[w] : null;
+  const icon = w => named(w, ICONS, BODY), body = w => named(w, BODY);
   const look = (str, other = []) => { const o = {}; for (const as of str.split(/[\s,]+/).filter(Boolean)) { const w = as.toLowerCase(); if (COLOURS.includes(w)) o.colour = w; else if (feel(w)) o.mood = feel(w); else if (w === 'glasses') o.glasses = true; else if (Object.hasOwn(WEAR, w)) (o.wear ??= []).push(w); else if (body(w) && (!o.shape || PEOPLE.includes(o.shape) && PEOPLE.includes(body(w)))) { o.shape = body(w); o.first = icon(w); } else if (icon(w)) o.prop = icon(w); else other.push(as); } return o; };
   const known = id => { const key = id.toLowerCase().replace(/^@(?=.)/, m => cast.has(id.toLowerCase()) ? m : ''); if (!cast.has(key)) { const n = cast.size; strangers.set(key, [now + 1, id]); cast.set(key, { name: id, colour: COLOURS[n % 7], body: BODY[shapeOf(id) || SPARE[n % SPARE.length]] }); } return cast.get(key); };
   const actor = (list, id, more = {}) => { const base = known(id); let a = list.find(q => q.base === base); if (!a) list.push(a = { ...base, base }); if (more.mood) a.mood = more.mood; const p = more.prop || more.first; if (p) a.prop = p; if (more.glasses) a.glasses = true; if (more.wear) a.wear = [...new Set([...(a.wear || []), ...more.wear])]; return a; };

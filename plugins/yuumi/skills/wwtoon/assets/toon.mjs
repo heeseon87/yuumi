@@ -20,11 +20,22 @@
      footer: 'HTML with the source links' });
 
    Colours: blue green amber red purple pink teal ink. x, y are SVG units, y grows down.
-   who(x, name, colour, { shape, mood, prop, side:'L'|'R', glasses, cap, wave, y, k, w, h })  y = floor, k = scale
-     shape: box can bean doc person chest   mood: smile worry cry wide angry sleep flat
+   who(x, name, colour, { shape, mood, wear, prop, side:'L'|'R', glasses, cap, wave, y, k })  y = floor, k = scale; in a panel a big one shrinks to fit
+     shape: box can (a database) bean doc chest (these five also take w, h)   people by their hair: person bob bun curly
+       cat dog bear rabbit bird fish turtle bee octopus elephant (PostgreSQL) whale (Docker) penguin (Linux) snake (Python) crab (Rust)
+       monster ghost bug virus bomb flame   server cloud chip robot container bucket funnel wall gear shield lock key jar
+       phone screen camera mic battery clock calendar book folder mail card ticket stamp seal   coin money parcel gift bag cup trophy ball flask bulb
+       house building shop bank factory hospital castle globe car bus truck train plane ship rocket balloon
+       sun moon planet mountain tree plant leaf flower drop star heart brain apple egg
+     mood: smile happy laugh love wow wink cool think flat sleep worry sweat cry sick dizzy wide angry shout
+     wear: 'crown scarf', any of glasses cap hat helmet crown grad chef headset tie scarf ribbon halo horns patch
      prop: any icon name, held in the hand on `side` (default R)
-   icon(x, y, name, colour, k)   about 70 x 70, centred
-     pencil lens key lock clock mail plug pipe book gear shield phone rocket retry parcel bell bug coin flag tag tomb wrench scope
+   icon(x, y, name, colour, k)   about 70 x 70, centred; every shape above, and
+     pencil brush ruler scissors hammer wrench broom palette clip contract receipt id calc scale medal like hand target flag puzzle dice magnet
+     db table file code terminal window branch nodes org queue layers cpu copy trash link plug pipe switch slider gauge antenna wifi printer
+     wallet percent tag cart chart pie trend fall   check cross plus minus up down swap retry upload download play pause infinity question info warn
+     bell chat speaker send eye lens finger mask skull tomb zzz   hourglass pulse thermo pill dna atom spark (AI)   user image video music
+     paw bowl fire bolt rain snow wind wave umbrella map pin compass signpost bridge ladder stairs door bike golf club scope
    say(who, 'line\nline', { x, y, size })     card(x, y, 'line\nline', colour, { size, gift })
    text(x, y, str, { size, c, anchor })  arrow(from, to, colour, { label, bend, dash })  from, to = what who, icon or card returned, or x, y
    cross(x, y, k)  check(x, y, k)  line(pathData, colour, width, { dash })  obj(pathData, colour)
@@ -34,44 +45,15 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chrome, check, inspect } from '../../artifact-style/assets/check.mjs';
+import { INK, ICONS, BODY, MOODS, WEAR, named, feeling, top, tall, drawFace, rr, circle, clamp } from '../../ww-mini/assets/art.mjs';
 
 const HEX = { blue: ['#2c62c8', '#1f4fae'], green: ['#2c8c45', '#1f7235'], amber: ['#dc9a00', '#8a5d00'], red: ['#d63a24', '#c02f1b'], purple: ['#7b46b8', '#653699'], pink: ['#cc4486', '#ad2f6d'], teal: ['#14807a', '#0d645f'], ink: ['#33291f', '#33291f'] };
-const hex = c => (HEX[c] || [c])[0], dark = c => (HEX[c] || [c, c])[1], INK = HEX.ink[0];
+const hex = c => (HEX[c] || [c])[0], dark = c => (HEX[c] || [c, c])[1];
 const widths = new Map(), unknown = new Set();
-let measure; const setMeasure = f => { measure = f; }; // yuumi:ww-fast measures from a table, without Chrome
+let measure; const setMeasure = f => { measure = f; }; // yuumi:ww-mini measures from a table, without Chrome
 const W = (s, size) => { if (measure) return measure(s) * size; if (!widths.has(s)) unknown.add(s); return (widths.get(s) ?? s.length * .62) * size; };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const r = n => Math.round(n * 10) / 10, clamp = (v, a, b) => a > b ? (a + b) / 2 : Math.min(Math.max(v, a), b);
-const rr = (x, y, w, h, q) => `M${x + q} ${y}H${x + w - q}Q${x + w} ${y} ${x + w} ${y + q}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
-const circle = (x, y, q) => `M${x - q} ${y}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z`;
-
-const ICONS = { // o = filled shape, l = line
-  pencil: (o, l) => { o('M-9 -36H9V20L0 38L-9 20Z'); l('M-9 20H9M-9 -24H9', 4); },
-  lens: (o, l) => { l('M12 14L30 34', 8); o(circle(-6, -6, 24)); },
-  key: (o, l) => { o(circle(-19, 0, 15)); l('M-4 0H32M20 0V14M32 0V16', 6); },
-  lock: (o, l) => { l('M-16 -4V-16C-16 -38 16 -38 16 -16V-4', 6); o(rr(-26, -6, 52, 38, 6)); l('M0 8V18'); },
-  clock: (o, l) => { o(circle(0, 0, 30)); l('M0 -17V0L12 8'); },
-  mail: (o, l) => { o('M-34 -23H34V23H-34Z'); l('M-34 -23L0 5L34 -23', 4.5); },
-  plug: (o, l) => { l('M-10 -18V-34M10 -18V-34M0 24V36', 6); o('M-24 -18H24V6C20 30 -20 30 -24 6Z'); },
-  pipe: (o, l) => { l('M-8 -8H10M-8 8H10', 6); o('M-36 -22H-8V22H-36Z'); o('M8 -22H36V22H8Z'); },
-  book: (o, l) => { o('M-34 -28H-1V28H-34Z'); o('M1 -28H34V28H1Z'); l('M-25 -12H-11M-25 2H-11M11 -12H25M11 2H25', 3.5); },
-  gear: (o, l) => { l('M0 -34V34M-34 0H34M-24 -24L24 24M24 -24L-24 24', 10); o(circle(0, 0, 23)); o(circle(0, 0, 8)); },
-  shield: (o, l) => { o('M0 -34L28 -24V0C28 18 14 30 0 36C-14 30 -28 18 -28 0V-24Z'); l('M-11 0L-2 10L13 -10'); },
-  phone: (o, l) => { o(rr(-19, -34, 38, 68, 8)); l('M-8 -25H8M-3 25H3', 4); },
-  rocket: (o, l) => { l('M-12 8L-26 28L-10 22M12 8L26 28L10 22'); o('M0 -36C20 -18 20 8 12 22H-12C-20 8 -20 -18 0 -36Z'); l('M-5 28L0 36L5 28'); },
-  retry: (o, l) => l('M24 -10A26 26 0 1 0 26 10M8 -10H26V-28', 7),
-  parcel: (o, l) => { o('M-30 -18H30V30H-30Z'); l('M-30 -18L-18 -34H18L30 -18M-8 -34V-4H8V-34', 4.5); },
-  bell: (o, l) => { o('M-28 18C-18 8 -24 -28 0 -30C24 -28 18 8 28 18Z'); l('M-6 28Q0 34 6 28M0 -30V-36'); },
-  bug: (o, l) => { l('M-32 -12L-16 -4M-34 8H-18M-28 28L-14 18M32 -12L16 -4M34 8H18M28 28L14 18M-8 -24L-14 -34M8 -24L14 -34', 4.5); o('M0 -26C24 -26 24 32 0 32C-24 32 -24 -26 0 -26Z'); l('M0 -10V30', 3.5); },
-  coin: (o, l) => { o(circle(0, 0, 28)); l('M-13 -10L-6 12L0 -6L6 12L13 -10', 4.5); },
-  flag: (o, l) => { l('M-20 36V-34', 6); o('M-20 -34L30 -20L-20 -2Z'); },
-  tag: (o, l) => { o('M-34 -20H8L34 2L8 24H-34Z'); o(circle(10, 2, 5)); },
-  tomb: (o, l) => { o('M-26 32V-8C-26 -42 26 -42 26 -8V32Z'); l('M0 -18V10M-12 -8H12'); },
-  wrench: (o, l) => { l('M-20 30L8 -6', 13); l('M4 -34Q-6 -14 10 -4Q28 0 32 -20', 9); },
-  scope: (o, l) => { l('M-6 14L-18 36M0 12L12 36'); o('M-34 12L14 -26L30 -6L-20 28Z'); },
-};
-
-const SHAPES = ['box', 'can', 'bean', 'doc', 'person', 'chest'], FACES = ['smile', 'worry', 'cry', 'wide', 'angry', 'sleep', 'flat'];
+const r = n => Math.round(n * 10) / 10;
 
 class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn as written goes to `bad` and from there to the list of faults
   constructor(w, h, panel) { Object.assign(this, { w, h, panel, a: [], l: [], t: [], says: [], alt: [], bad: new Set(), links: new Map(), k: 1, floor: panel ? 366 : h - 60 }); }
@@ -101,38 +83,33 @@ class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn a
     if (L.length > n || q < 18) this.bad.add(`"${s.replace(/\n/g, ' ')}" is too long for ${n} lines`); return [L, q]; }
   tag(s, c) { const [L, size] = this.wrap(String(s), 27, this.w - 50, 2); L.forEach((q, i) => this.text(24, L.length > 1 ? 36 + i * 24 : 46, q, { anchor: 'start', size, c })); }
   note(s, c) { const [L, size] = this.wrap(String(s), 24, this.w - 52, 2); this.noted = Math.max(this.noted || 0, L.length); L.forEach((q, i) => this.text(this.w / 2, this.floor + 74 + i * 27, q, { size, c })); }
-  face(x, y, k, mood, glasses) { this.at(x, y, k, () => {
-    const dot = (q, y, n) => this.a.push(`<circle cx="${q}" cy="${y}" r="${n}" fill="${INK}"/>`);
-    for (const q of [-29, 29]) this.a.push(`<ellipse cx="${q}" cy="10" rx="8" ry="5.5" fill="#d9513a" opacity=".38"/>`);
-    if (mood === 'sleep') this.line('M-22 -3Q-15 4 -8 -3M8 -3Q15 4 22 -3', INK, 4);
-    else if (mood === 'cry') { this.line('M-22 -2Q-15 -10 -8 -2M8 -2Q15 -10 22 -2', INK, 4); this.line('M-17 6V18M17 6V18', '#5b8fe0', 5); }
-    else for (const q of [-15, 15]) { if (mood === 'wide') this.a.push(`<circle cx="${q}" cy="-3" r="8" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`); dot(q, -3, mood === 'wide' ? 3 : 5); }
-    if (mood === 'worry') this.line('M-23 -11L-9 -17M23 -11L9 -17', INK, 3.5); if (mood === 'angry') this.line('M-23 -17L-9 -10M23 -17L9 -10', INK, 3.5);
-    if (glasses) this.line(circle(-16, -3, 14) + circle(16, -3, 14), INK, 3.6);
-    this.line({ sleep: 'M-5 12Q0 16 5 12', worry: 'M-9 16Q-4 9 0 14Q5 18 9 12', cry: 'M-9 19Q0 8 9 19', wide: circle(0, 15, 5), angry: 'M-9 17Q0 9 9 17', flat: 'M-9 14H9' }[mood] || 'M-10 11Q0 21 10 11', INK, 4);
-  }); }
-  drawIcon(name, c) { const f = typeof name === 'function' ? name : ICONS[name]; if (!f) throw Error(`no icon "${name}": ${Object.keys(ICONS).join(' ')}`); f((d, o) => this.obj(d, c, { sw: 4.5, wash: .2, ...o }), (d, w = 5) => this.line(d, c, w)); }
+  face(x, y, k, mood, glasses) { this.at(x, y, k, () => drawFace(this, mood, glasses)); }
+  body(b, c, mood, glasses) {
+    if (b.legs !== false) this.line('M-24 -8V3M24 -8V3', c, 9); b.d((d, o) => this.obj(d, c, o), (d, w = 5) => this.line(d, c, w), this);
+    this.face(b.fx || 0, b.f, 1.05 * (b.fk || 1), mood, glasses); if (b.over) b.over(this, c); }
+  dress(a) { for (const w of a.wear || []) this.at(a.body.fx || 0, 0, 1, () => WEAR[w][1](this, w === 'cap' && a.cap || a.colour, top(a.body), a.body.f, a.body.hq || Math.min(a.body.w / 2, 62))); }
+  drawIcon(name, c) { // a character without an icon of its own is drawn small, face and all
+    const id = typeof name === 'function' || Object.hasOwn(BODY, name) && !Object.hasOwn(ICONS, name) ? name : named(name, ICONS, BODY), f = typeof id === 'function' ? id : ICONS[id], b = BODY[id]; if (!f && !b) throw Error(`no icon "${name}": ${Object.keys({ ...ICONS, ...BODY }).join(' ')}`);
+    if (f) return f((d, o) => this.obj(d, c, { sw: 4.5, wash: .2, ...o }), (d, w = 5) => this.line(d, c, w)); const k = 72 / Math.max(b.w, b.h); this.at(0, b.h * k / 2, k, () => this.body(b, c)); }
   icon(x, y, name, c = 'ink', k = 1) { this.asked('icon', {}, [], [x, y, k]); this.item('icon', name, () => this.at(x, y, k, () => this.drawIcon(name, c))); return this.place(x - 36 * k, y - 36 * k, x + 36 * k, y + 36 * k); }
   place(left, top, right, bottom, more) { return { x: (left + right) / 2, y: (top + bottom) / 2, left, top, right, bottom, scene: this, ...more }; }
   who(x, name, c = 'ink', o = {}) {
-    const { shape = 'box', mood = 'smile', prop, side = 'R', glasses, cap, wave, y = this.floor, k = 1, w = shape === 'chest' ? 160 : 116, h = 126 } = o; this.asked('who', o, ['shape', 'mood', 'prop', 'side', 'glasses', 'cap', 'wave', 'y', 'k', 'w', 'h'], [x, y, k, w, h]);
-    if (this.checked) for (const [what, v, all] of [['shape', shape, SHAPES], ['mood', mood, FACES], ['side', side, ['L', 'R']]]) if (!all.includes(v)) this.bad.add(`who "${name}": ${what} "${v}" is not one of ${all.join(' ')}`);
-    const q = w / 2, d = side === 'L' ? -1 : 1, hand = q + (prop ? 58 : wave ? 30 : 6);
+    const { shape = 'box', mood = 'smile', prop, side = 'R', wear = [], glasses, cap, wave, y = this.floor } = o, odd = (what, v, all) => { if (this.checked) this.bad.add(`who "${name}": ${what} "${v}" is not one of ${all.join(' ')}`); };
+    const kind = named(shape, BODY) || (odd('shape', shape, Object.keys(BODY)), 'box'), look = feeling(mood) || (odd('mood', mood, MOODS), 'smile'), words = [wear].flat().flatMap(q => String(q).split(/[\s,]+/)).filter(Boolean), base = BODY[kind], { w = base.w, h = base.h } = o;
+    const worn = [...new Set([...cap ? ['cap'] : [], ...words.filter(q => q !== 'glasses').map(q => named(q, WEAR) || odd('wear', q, ['glasses', ...Object.keys(WEAR)])).filter(Boolean)])]; if (!['L', 'R'].includes(side)) odd('side', side, ['L', 'R']);
+    const resized = w !== base.w || h !== base.h; if (resized && !base.grow) this.bad.add(`who "${name}": a ${kind} keeps its form, so give it k instead of w and h`);
+    const body = resized && base.grow ? { ...base, w, h, f: base.f - (h - base.h) * base.grow, d: (a, l, s) => base.d(a, l, s, w, h) } : base, a = { body, colour: c, wear: worn, cap: cap === true ? c : cap }, high = tall(a);
+    const { k = this.panel && !resized ? Math.min(1, Math.floor(100 * Math.min(140 / body.w, 160 / high, prop ? 166 / (body.w + 58) : 1)) / 100) : 1 } = o; // leaves room for a balloon above, and for an arrow between two that hold a prop on the far side
+    this.asked('who', o, ['shape', 'mood', 'prop', 'side', 'wear', 'glasses', 'cap', 'wave', 'y', 'k', 'w', 'h'], [x, y, k, w, h]);
+    const q = body.w / 2, d = side === 'L' ? -1 : 1, hand = q + (prop ? 58 : wave ? 30 : 6);
     x = clamp(x, (d < 0 ? hand : q + 6) * k + 16, this.w - (d > 0 ? hand : q + 6) * k - 16);
     this.item('who', name || 'character', () => this.at(x, y, k, () => {
-      if (prop || wave) this.line(prop ? `M${d * (q - 4)} -46Q${d * (q + 12)} -42 ${d * (q + 20)} -56` : `M${d * (q - 4)} -56Q${d * (q + 18)} -64 ${d * (q + 22)} -92`, c, 8);
-      if (shape !== 'person') this.line('M-26 -8V3M26 -8V3', c, 9);
-      if (shape === 'can') { this.obj(`M${-q} ${20 - h}V-22C${-q} 0 ${q} 0 ${q} -22V${20 - h}Z`, c); this.obj(`M${-q} ${20 - h}a${q} 19 0 1 1 ${w} 0a${q} 19 0 1 1 ${-w} 0Z`, c, { hatch: .15 }); }
-      else if (shape === 'bean') this.obj(`M${-q} -36C${-q} ${-h - 30} ${q} ${-h - 30} ${q} -36C${q} 4 ${-q} 4 ${-q} -36Z`, c);
-      else if (shape === 'doc') { this.obj(`M${-q} ${-h}H${q - 28}L${q} ${28 - h}V-6H${-q}Z`, c); this.line(`M${q - 28} ${-h}V${28 - h}H${q}`, c, 4); this.line(`M${18 - q} -26H${q - 18}M${18 - q} -16H${q - 40}`, c, 3.5, { op: .7 }); }
-      else if (shape === 'person') { this.obj('M-54 0C-54 -34 -36 -46 0 -46S54 -34 54 0Z', c); this.obj(circle(0, -84, 40), '#e09a5b', { sw: 5 }); this.obj('M-42 -80C-46 -142 46 -142 42 -80C30 -106 -16 -112 -42 -80Z', c, { wash: .5 }); }
-      else { this.obj(rr(-q, -h, w, h - 6, shape === 'chest' ? 12 : 22), c); if (shape === 'chest') this.line(`M${-q} ${38 - h}H${q}M-9 ${38 - h}v12h18v-12`, c, 5); }
-      this.face(0, shape === 'person' ? -78 : shape === 'can' || shape === 'chest' ? 72 - h : -h / 2 - 6, shape === 'person' ? .85 : 1.05, mood, glasses);
-      if (cap) this.obj(`M-44 ${2 - h}C-40 ${-h - 38} 40 ${-h - 38} 44 ${2 - h}L72 ${4 - h}V${14 - h}H-44Z`, cap === true ? c : cap, { sw: 5, wash: .4 });
+      if (prop || wave) this.line(prop ? `M0 -46H${d * (q - 6)}Q${d * (q + 12)} -42 ${d * (q + 20)} -56` : `M0 -56H${d * (q - 6)}Q${d * (q + 18)} -64 ${d * (q + 22)} -92`, c, 8); // from the middle: the body covers what is behind it
+      this.body(body, c, look, glasses || words.includes('glasses')); this.dress(a);
       if (prop) this.at(d * (q + 30), -78, .68, () => this.drawIcon(prop, c));
-    }), null, [shape === 'person' ? [x - 44 * k, y - 126 * k, x + 44 * k, y] : [x - q * k, y - h * k, x + q * k, y], ...(prop ? [[x + (d * (q + 30) - 25) * k, y - 103 * k, x + (d * (q + 30) + 25) * k, y - 53 * k]] : [])]);
+    }), null, [[x - (body.hq || q) * k, y - body.h * k, x + (body.hq || q) * k, y], ...(prop ? [[x + (d * (q + 30) - 25) * k, y - 103 * k, x + (d * (q + 30) + 25) * k, y - 53 * k]] : [])]);
     if (name) { const size = 24, half = W(name, size) / 2 + 20; this.text(clamp(x, half, this.w - half), y + 32, name, { c, size }); }
-    const reach = (prop ? 60 : wave ? 30 : 0) * k, who = this.place(x - q * k, y - (h + (cap ? 34 : shape === 'bean' ? 0 : 4)) * k, x + q * k, y, { x, y: y - 45 * k, name, below: name ? 44 : 8, L: d < 0 ? reach : 0, R: d > 0 ? reach : 0 }); (this.cast ??= []).push(who); return who;
+    const ear = worn.includes('headset') ? Math.max(0, (body.hq || Math.min(q, 62)) + 12 - q) * k : 0, reach = (prop ? 60 : wave ? 30 : 0) * k, who = this.place(x - q * k, y - high * k, x + q * k, y, { x, y: y - 45 * k, name, below: name ? 44 : 8, L: Math.max(ear, d < 0 ? reach : 0), R: Math.max(ear, d > 0 ? reach : 0) }); (this.cast ??= []).push(who); return who;
   }
   say(who, str, o = {}) {
     if (typeof who === 'string') who = this.cast?.find(q => q.name === who) || who; if (!who || who.top == null || who.scene && who.scene !== this) return void this.bad.add(`say("${String(str).replace(/\n/g, ' ')}"): ${who?.name || who} is not a character of this drawing`);
@@ -173,7 +150,8 @@ class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn a
       else { const s = a.bottom < b.top ? 1 : -1, x = Math.max(a.left, b.left) / 2 + Math.min(a.right, b.right) / 2; x1 = x2 = x + n * 46; y1 = s > 0 ? a.bottom + a.below + g(A) : a.top - g(A); y2 = s > 0 ? b.top - g(B) : b.bottom + b.below + g(B); if ((y2 - y1) * s < 30) this.bad.add(`no room for the arrow between "${A.name || 'one'}" and "${B.name || 'the other'}"`); } }
     const L = Math.hypot(x2 - x1, y2 - y1) || 1, mx = (x1 + x2) / 2 + (y2 - y1) / L * bend, my = (y1 + y2) / 2 - (x2 - x1) / L * bend, ang = Math.atan2(y2 - my, x2 - mx) * 180 / Math.PI;
     const before = this.a; if (this.checked) this.a = []; this.line(`M${r(x1)} ${r(y1)}Q${r(mx)} ${r(my)} ${r(x2)} ${r(y2)}`, c, sw, { dash }); this.at(x2, y2, 1, () => this.line('M-16 -11L0 0L-16 11', c, sw), r(ang)); if (this.checked) this.a = [...before, `<g data-arrow="${[x1, y1, mx, my, x2, y2].map(r)}">${this.a.join('')}</g>`];
-    if (label) this.text((x1 + x2 + 2 * mx) / 4, (y1 + y2 + 2 * my) / 4 - 14 - (String(label).split('\n').length - 1) * size * 1.2, label, { size, c });
+    if (label) { const rows = String(label).split('\n'), fit = A.scene && B.scene && !o.size && y1 === y2 ? clamp(size * (L + 12) / Math.max(...rows.map(s => W(s, size))), 20, size) : size; // between two characters it gives way down to 20
+      this.text((x1 + x2 + 2 * mx) / 4, (y1 + y2 + 2 * my) / 4 - 14 - (rows.length - 1) * fit * 1.2, label, { size: fit, c }); }
   }
   cross(x, y, k = 1) { this.at(x, y, k, () => this.line('M-24 -24L24 24M24 -24L-24 24', 'red', 8)); }
   check(x, y, k = 1) { this.at(x, y, k, () => this.line('M-22 0L-6 18L26 -22', 'green', 9)); }
@@ -203,7 +181,7 @@ ${css}</style>\n<main${bad.length ? ` data-bad="${esc(JSON.stringify(bad))}"` : 
     } };
 }
 
-export { Scene, ICONS, INK, W, setMeasure, hex, dark, esc, rr, circle, clamp, kit, chrome, inspect };
+export { Scene, W, setMeasure, hex, dark, esc, kit, chrome, inspect };
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const src = path.resolve(process.argv[2] || 'page.mjs'), html = path.join(path.dirname(src), 'index.html');

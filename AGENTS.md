@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working in this
 
 `yuumi` is a **Claude Code plugin marketplace** (2.0). Two plugins, listed in `.claude-plugin/marketplace.json`:
 
-- **`plugins/yuumi`** (relative source) — the Tokyo Night statusline (`skills/statusline-setup/assets/statusline.mjs`) and twelve skills: `interview`, `edit`, `explain`, `ww`, `wwtoon`, `ww-fast`, `wwtoon-fast`, `artifact-style`, `review`, `statusline-setup`, `statusline-doctor`, `crayon-theme-setup`. Commands are `/yuumi:<skill>`.
+- **`plugins/yuumi`** (relative source) — the Tokyo Night statusline (`skills/statusline-setup/assets/statusline.mjs`) and twelve skills: `interview`, `edit`, `explain`, `ww`, `wwtoon`, `ww-mini`, `wwtoon-mini`, `artifact-style`, `review`, `statusline-setup`, `statusline-doctor`, `crayon-theme-setup`. Commands are `/yuumi:<skill>`.
 - **`duet`** (`git-subdir` source: `mod/` of [heeseon87/duet](https://github.com/heeseon87/duet)) — the terminal mod for the Duet app. Its code, tests and version live in the duet repo; this repo only lists it.
 
 Users install with `/plugin marketplace add heeseon87/yuumi` then `/plugin install <plugin>@yuumi`. Claude Code only: the 1.x `npx skills` channel (Codex, Cursor, Hermes …) was retired in 2.0, along with the `design`, `explain-detail`, `implement`, `pretty`, `teach-me` and `update` skills. The old `explain-fast` is now `explain`.
@@ -70,10 +70,10 @@ The plugin is installed into a versioned cache folder that changes on every `/pl
 
 Each skill is `plugins/yuumi/skills/<name>/SKILL.md` (plus `assets/` where needed). Frontmatter `name` is the bare skill name; the plugin adds the `yuumi:` prefix.
 
-`ww-fast` and `wwtoon-fast` spend their time only on writing a short story text; `ww-fast/assets/draw.mjs` turns it into the page.
+`ww-mini` and `wwtoon-mini` spend their time only on writing a short story text; `ww-mini/assets/draw.mjs` turns it into the page.
 
-- **Art.** Characters, icons, faces and things to wear are in `ww-fast/assets/art.mjs`. A new one also goes into the word lists of both SKILL.md files. `node sheet.mjs <folder>` draws them all on one page; look at it after a change.
-- **Page check.** `artifact-style/assets/check.mjs` finds the faults of any page (`ww` runs it itself, `wwtoon/assets/toon.mjs` calls it). After a change to `toon.mjs`, the `ww-fast` pages must stay byte-identical.
+- **Art.** Characters, icons, faces and things to wear are in `ww-mini/assets/art.mjs`. `wwtoon`, `ww-mini` and `wwtoon-mini` draw from it, and it imports nothing. A new one also goes into the word lists of both mini SKILL.md files and of `wwtoon/assets/toon.mjs`. `node sheet.mjs <folder>` draws them all on one page and names what a list lacks; look at it after a change.
+- **Page check.** `artifact-style/assets/check.mjs` finds the faults of any page (`ww` runs it itself, `wwtoon/assets/toon.mjs` calls it). After a change to `toon.mjs`, the `ww-mini` pages must stay byte-identical.
 - **Shared parts.** `draw.mjs` serves both skills and imports the crayon from `wwtoon/assets/toon.mjs`, which reads `artifact-style/assets/starter.html`. The story grammar is written out in both SKILL.md files, because reading a separate file costs a turn: change the grammar in all three places.
 - **No Chrome.** Glyph widths of Gaegu Bold are a table in `draw.mjs`, so another font needs a new table.
 - **Forgiving on purpose.** A second try costs more than ten seconds, so the parser guesses a missing drawing word and an undeclared character instead of failing.

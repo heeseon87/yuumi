@@ -1,9 +1,35 @@
-/* What yuumi:ww-fast and yuumi:wwtoon-fast can draw: characters, icons, faces and things to wear.
-   sheet.mjs draws them all on one page. A word added here also goes into the lists of both SKILL.md files. */
-import { Scene, ICONS, INK, rr, circle, clamp } from '../../wwtoon/assets/toon.mjs';
+/* What yuumi:wwtoon, yuumi:ww-mini and yuumi:wwtoon-mini can draw: characters, icons, faces and things to wear.
+   It imports nothing. wwtoon/assets/toon.mjs has the crayon that draws them.
+   sheet.mjs draws them all on one page, and names each word that a list in a SKILL.md or in toon.mjs still lacks. */
+const INK = '#33291f', clamp = (v, a, b) => a > b ? (a + b) / 2 : Math.min(Math.max(v, a), b);
+const rr = (x, y, w, h, q) => `M${x + q} ${y}H${x + w - q}Q${x + w} ${y} ${x + w} ${y + q}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
+const circle = (x, y, q) => `M${x - q} ${y}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z`;
 
 // Icons: about 70 x 70, centred. o = filled shape, l = line.
-Object.assign(ICONS, {
+const ICONS = {
+  pencil: (o, l) => { o('M-9 -36H9V20L0 38L-9 20Z'); l('M-9 20H9M-9 -24H9', 4); },
+  lens: (o, l) => { l('M12 14L30 34', 8); o(circle(-6, -6, 24)); },
+  key: (o, l) => { o(circle(-19, 0, 15)); l('M-4 0H32M20 0V14M32 0V16', 6); },
+  lock: (o, l) => { l('M-16 -4V-16C-16 -38 16 -38 16 -16V-4', 6); o(rr(-26, -6, 52, 38, 6)); l('M0 8V18'); },
+  clock: (o, l) => { o(circle(0, 0, 30)); l('M0 -17V0L12 8'); },
+  mail: (o, l) => { o('M-34 -23H34V23H-34Z'); l('M-34 -23L0 5L34 -23', 4.5); },
+  plug: (o, l) => { l('M-10 -18V-34M10 -18V-34M0 24V36', 6); o('M-24 -18H24V6C20 30 -20 30 -24 6Z'); },
+  pipe: (o, l) => { l('M-8 -8H10M-8 8H10', 6); o('M-36 -22H-8V22H-36Z'); o('M8 -22H36V22H8Z'); },
+  book: (o, l) => { o('M-34 -28H-1V28H-34Z'); o('M1 -28H34V28H1Z'); l('M-25 -12H-11M-25 2H-11M11 -12H25M11 2H25', 3.5); },
+  gear: (o, l) => { l('M0 -34V34M-34 0H34M-24 -24L24 24M24 -24L-24 24', 10); o(circle(0, 0, 23)); o(circle(0, 0, 8)); },
+  shield: (o, l) => { o('M0 -34L28 -24V0C28 18 14 30 0 36C-14 30 -28 18 -28 0V-24Z'); l('M-11 0L-2 10L13 -10'); },
+  phone: (o, l) => { o(rr(-19, -34, 38, 68, 8)); l('M-8 -25H8M-3 25H3', 4); },
+  rocket: (o, l) => { l('M-12 8L-26 28L-10 22M12 8L26 28L10 22'); o('M0 -36C20 -18 20 8 12 22H-12C-20 8 -20 -18 0 -36Z'); l('M-5 28L0 36L5 28'); },
+  retry: (o, l) => l('M24 -10A26 26 0 1 0 26 10M8 -10H26V-28', 7),
+  parcel: (o, l) => { o('M-30 -18H30V30H-30Z'); l('M-30 -18L-18 -34H18L30 -18M-8 -34V-4H8V-34', 4.5); },
+  bell: (o, l) => { o('M-28 18C-18 8 -24 -28 0 -30C24 -28 18 8 28 18Z'); l('M-6 28Q0 34 6 28M0 -30V-36'); },
+  bug: (o, l) => { l('M-32 -12L-16 -4M-34 8H-18M-28 28L-14 18M32 -12L16 -4M34 8H18M28 28L14 18M-8 -24L-14 -34M8 -24L14 -34', 4.5); o('M0 -26C24 -26 24 32 0 32C-24 32 -24 -26 0 -26Z'); l('M0 -10V30', 3.5); },
+  coin: (o, l) => { o(circle(0, 0, 28)); l('M-13 -10L-6 12L0 -6L6 12L13 -10', 4.5); },
+  flag: (o, l) => { l('M-20 36V-34', 6); o('M-20 -34L30 -20L-20 -2Z'); },
+  tag: (o, l) => { o('M-34 -20H8L34 2L8 24H-34Z'); o(circle(10, 2, 5)); },
+  tomb: (o, l) => { o('M-26 32V-8C-26 -42 26 -42 26 -8V32Z'); l('M0 -18V10M-12 -8H12'); },
+  wrench: (o, l) => { l('M-20 30L8 -6', 13); l('M4 -34Q-6 -14 10 -4Q28 0 32 -20', 9); },
+  scope: (o, l) => { l('M-6 14L-18 36M0 12L12 36'); o('M-34 12L14 -26L30 -6L-20 28Z'); },
   server: (o, l) => { o(rr(-28, -34, 56, 20, 4)); o(rr(-28, -10, 56, 20, 4)); o(rr(-28, 14, 56, 20, 4)); l('M-18 -24h2M-18 0h2M-18 24h2', 6); },
   db: (o, l) => { o('M-28 -22V22C-28 38 28 38 28 22V-22Z'); o('M-28 -22a28 11 0 1 1 56 0a28 11 0 1 1 -56 0Z'); l('M-28 0C-28 14 28 14 28 0', 4); },
   cloud: o => o('M-22 22C-42 22 -42 -4 -24 -6C-24 -30 8 -36 14 -16C32 -22 44 -2 32 6C38 16 30 22 20 22Z'),
@@ -134,18 +160,19 @@ Object.assign(ICONS, {
   bank: (o, l) => { l('M-24 -6V22M-8 -6V22M8 -6V22M24 -6V22', 6); o('M-37 -10L0 -35L37 -10Z'); o(rr(-37, 22, 74, 10, 2)); }, building: (o, l) => { o(rr(-22, -36, 44, 70, 3)); l('M-9 -23h1M8 -23h1M-9 -9h1M8 -9h1M-9 5h1M8 5h1', 7); l('M0 33V21', 7); },
   golf: (o, l) => { l('M4 28V-36', 5); l('M-34 32C-16 24 16 24 34 32', 5); o('M4 -36L32 -24L4 -12Z'); o(circle(-18, 19, 6)); }, club: (o, l) => { l('M22 -36L-4 20', 5.5); o('M2 14C-12 6 -34 12 -34 25C-34 36 -8 36 6 28Z'); }, ball: (o, l) => { o(circle(0, 0, 30)); l('M-12 -14h1M4 -18h1M-18 0h1M0 -3h1M16 -6h1M-8 13h1M10 11h1', 5); },
   zzz: (o, l) => l('M-32 6H-10L-32 34H-10M4 -30H24L4 -4H24', 6),
-});
+};
 
 // Characters: feet at y 0. w, h = size; f = height of the face, fk = its scale, fx = its x; t = where a hat sits,
-// when that is below the top; hq = half the width of the head; over = drawn on top of the face.
+// when that is below the top; hq = half the width of the head; over = drawn on top of the face;
+// grow = it can be given another w and h, and how far the face then moves with the height.
 const poly = (n, a, b, cy) => 'M' + Array.from({ length: 2 * n }, (_, i) => { const q = i % 2 ? b : a, t = i * Math.PI / n - Math.PI / 2; return `${Math.round(q * Math.cos(t))} ${Math.round(cy + q * Math.sin(t))}`; }).join('L') + 'Z';
 const BODY = {
-  box: { w: 116, h: 126, f: -68, d: o => o(rr(-58, -126, 116, 120, 22)) },
-  can: { w: 116, h: 126, f: -52, d: o => { o('M-58 -106V-22C-58 0 58 0 58 -22V-106Z'); o('M-58 -106a58 19 0 1 1 116 0a58 19 0 1 1 -116 0Z', { hatch: .15 }); } },
-  bean: { w: 116, h: 126, f: -66, d: o => o('M-58 -36C-58 -156 58 -156 58 -36C58 4 -58 4 -58 -36Z') },
-  doc: { w: 116, h: 126, f: -70, d: (o, l) => { o('M-58 -126H30L58 -98V-6H-58Z'); l('M30 -126V-98H58', 4); l('M-40 -28H40M-40 -18H18', 3.5); } },
+  box: { w: 116, h: 126, f: -68, grow: .5, d: (o, l, s, w = 116, h = 126) => o(rr(-w / 2, -h, w, h - 6, 22)) },
+  can: { w: 116, h: 126, f: -52, grow: 1, d: (o, l, s, w = 116, h = 126) => { const q = w / 2; o(`M${-q} ${20 - h}V-22C${-q} 0 ${q} 0 ${q} -22V${20 - h}Z`); o(`M${-q} ${20 - h}a${q} 19 0 1 1 ${w} 0a${q} 19 0 1 1 ${-w} 0Z`, { hatch: .15 }); } },
+  bean: { w: 116, h: 126, f: -66, grow: .5, d: (o, l, s, w = 116, h = 126) => { const q = w / 2; o(`M${-q} -36C${-q} ${-h - 30} ${q} ${-h - 30} ${q} -36C${q} 4 ${-q} 4 ${-q} -36Z`); } },
+  doc: { w: 116, h: 126, f: -70, grow: .5, d: (o, l, s, w = 116, h = 126) => { const q = w / 2; o(`M${-q} ${-h}H${q - 28}L${q} ${28 - h}V-6H${-q}Z`); l(`M${q - 28} ${-h}V${28 - h}H${q}`, 4); l(`M${18 - q} -28H${q - 18}M${18 - q} -18H${q - 40}`, 3.5); } },
   person: { w: 108, h: 136, f: -78, fk: .85, legs: false, hq: 42, t: 116, d: (o, l, s) => { o('M-54 0C-54 -34 -36 -46 0 -46S54 -34 54 0Z'); s.obj(circle(0, -84, 40), '#e09a5b', { sw: 5 }); o('M-42 -80C-46 -142 46 -142 42 -80C30 -106 -16 -112 -42 -80Z', { wash: .5 }); } },
-  chest: { w: 160, h: 122, f: -50, d: (o, l) => { o(rr(-80, -122, 160, 116, 12)); l('M-80 -86H80M-9 -86v12h18v-12', 5); } },
+  chest: { w: 160, h: 122, f: -50, grow: 1, d: (o, l, s, w = 160, h = 122) => { const q = w / 2; o(rr(-q, -h, w, h - 6, 12)); l(`M${-q} ${36 - h}H${q}M-9 ${36 - h}v12h18v-12`, 5); } },
   server: { w: 124, h: 136, f: -70, d: (o, l) => { o(rr(-62, -136, 124, 130, 10)); l('M-62 -106H62M-62 -32H62', 4); l('M-46 -121h1M-32 -121h1M-18 -121h1', 8); l('M10 -121H48M-46 -19H48', 4); } },
   coin: { w: 124, h: 130, f: -68, d: (o, l) => { o(circle(0, -68, 62)); l(circle(0, -68, 50), 3); } },
   cloud: { w: 164, h: 112, f: -46, d: o => o('M-50 -8C-90 -8 -90 -62 -54 -64C-56 -112 6 -124 20 -88C52 -104 80 -76 64 -54C92 -44 86 -8 52 -8Z') },
@@ -263,10 +290,12 @@ const ALIAS = {
 };
 const SPARE = ['box', 'bean', 'can', 'robot', 'ghost', 'jar', 'doc', 'drop', 'parcel', 'cloud'];
 const NAMES = [[/postgres/i, 'elephant'], [/docker|도커/i, 'whale'], [/linux|리눅스/i, 'penguin'], [/python|파이썬/i, 'snake'], [/\brust\b|러스트/i, 'crab'], [/github|kubernetes|쿠버네티스/i, 'octopus'], [/\b[cgtn]pu\b|칩/i, 'chip'], [/\bs3\b|bucket|버킷/i, 'bucket'], [/firewall|방화벽|\bwaf\b/i, 'wall'], [/container|컨테이너/i, 'container'], [/사용자|고객|회원|개발자|\buser\b|customer|client/i, 'person'], [/해커|공격자|attacker|hacker|malware/i, 'monster'], [/은행|\bbank\b/i, 'bank'], [/공장|factory/i, 'factory'], [/상점|가게|\bshop\b|\bstore\b/i, 'shop'], [/회사|company/i, 'building'], [/병원|hospital/i, 'hospital'], [/\bdb\b|database|mysql|oracle|데이터베이스|저장소/i, 'can'], [/server|서버|broker|브로커/i, 'server'], [/cloud|클라우드|\baws\b|\bgcp\b/i, 'cloud'], [/\bai\b|\bllm\b|agent|에이전트|모델/i, 'robot'], [/메일|mail/i, 'mail'], [/\bapp\b|앱|모바일/i, 'phone'], [/browser|브라우저|\bweb\b/i, 'screen'], [/파일|문서|document/i, 'doc']];
+const named = (word, ...sets) => { for (const set of sets) for (const q of [word, ALIAS[word]]) if (Object.hasOwn(set, q)) return q; return null; }; // the name in those sets that a word means
 const shapeOf = name => NAMES.find(([re]) => re.test(name))?.[1]; // for a character whose shape the story leaves out
 
 const MOODS = ['smile', 'worry', 'cry', 'wide', 'angry', 'sleep', 'flat', 'happy', 'laugh', 'love', 'think', 'wink', 'sweat', 'dizzy', 'cool', 'shout', 'sick', 'wow'];
 const FEEL = { sad: 'cry', surprised: 'wide', shocked: 'wide', scared: 'worry', nervous: 'sweat', tired: 'sleep', dead: 'dizzy', confused: 'think', excited: 'wow', mad: 'angry', proud: 'happy', neutral: 'flat', yell: 'shout', ill: 'sick' };
+const feeling = w => MOODS.includes(w) ? w : Object.hasOwn(FEEL, w) ? FEEL[w] : null;
 // Things to wear: how far each rises above the head, then how it is drawn (c = colour of the character, T = top of the head, F = the face, q = half the width of the head).
 const WEAR = {
   cap: [24, (s, c, T) => s.obj(`M-42 ${8 - T}C-38 ${-T - 32} 38 ${-T - 32} 42 ${8 - T}L68 ${10 - T}V${19 - T}H-42Z`, c, { sw: 5, wash: .4 })],
@@ -280,36 +309,39 @@ const WEAR = {
   ribbon: [14, (s, c, T) => { s.obj(`M24 ${2 - T}C-4 ${-T - 26} -8 ${20 - T} 24 ${2 - T}C56 ${-T - 26} 60 ${20 - T} 24 ${2 - T}Z`, 'pink', { sw: 5, hatch: .6 }); }],
   headset: [16, (s, c, T, F, q) => { s.line(`M${-q} ${F - 4}C${-q} ${-T - 26} ${q} ${-T - 26} ${q} ${F - 4}`, 'ink', 6); s.line(`M${-q} ${F + 8}C${-q} ${F + 30} ${-q + 14} ${F + 28} ${-q + 24} ${F + 26}`, 'ink', 4.5); for (const z of [-1, 1]) s.obj(rr(z * q - 9, F - 16, 18, 32, 7), 'ink', { sw: 5, hatch: .6 }); }],
   tie: [0, (s, c, T, F) => s.at(0, F + 26, clamp((-30 - F) / 46, .5, .8), () => { s.obj('M-9 0H9L6 12L14 34L0 46L-14 34L-6 12Z', c === 'red' ? 'blue' : 'red', { sw: 5, hatch: .7 }); })],
-  scarf: [0, (s, c, T, F, q) => { const y = F + 25, z = Math.min(q, 54); s.obj(rr(12, y + 8, 20, 30, 5), c === 'red' ? 'blue' : 'red', { sw: 5, hatch: .6 }); s.obj(rr(-z, y, 2 * z, 15, 7), c === 'red' ? 'blue' : 'red', { sw: 5, hatch: .6 }); }],
+  scarf: [0, (s, c, T, F, q) => { const y = F + 25, z = Math.min(q, 54); s.obj(rr(12, y + 8, 20, Math.min(30, -y), 5), c === 'red' ? 'blue' : 'red', { sw: 5, hatch: .6 }); s.obj(rr(-z, y, 2 * z, 15, 7), c === 'red' ? 'blue' : 'red', { sw: 5, hatch: .6 }); }],
   patch: [0, (s, c, T, F) => s.at(24, F - 27, 1, () => { s.obj(rr(-16, -6, 32, 13, 5), 'amber', { sw: 4, hatch: 0 }); s.line('M-3 -1v4M3 -1v4', 'amber', 3); }, -24)],
 };
 const top = b => b.t || b.h, tall = a => Math.max(a.body.h + 2, ...(a.wear || []).map(w => top(a.body) + WEAR[w][0])); // height with the hat on
 
-class Figure extends Scene {
-  drawIcon(name, c) { // a character without an icon of its own is drawn small, face and all
-    if (ICONS[name] || !BODY[name]) return super.drawIcon(name, c); const b = BODY[name], k = 72 / Math.max(b.w, b.h); this.at(0, b.h * k / 2, k, () => this.body(b, c)); }
-  body(b, c, mood, glasses) {
-    if (b.legs !== false) this.line('M-24 -8V3M24 -8V3', c, 9); b.d((d, o) => this.obj(d, c, o), (d, w = 5) => this.line(d, c, w), this);
-    this.face(b.fx || 0, b.f, 1.05 * (b.fk || 1), mood, glasses); if (b.over) b.over(this, c); }
-  dress(a) { for (const w of a.wear || []) this.at(a.body.fx || 0, 0, 1, () => WEAR[w][1](this, a.colour, top(a.body), a.body.f, a.body.hq || Math.min(a.body.w / 2, 62))); }
-  face(x, y, k, mood, glasses) {
-    if (MOODS.indexOf(mood) < 7) return super.face(x, y, k, mood, glasses);
-    this.at(x, y, k, () => { const l = (d, w = 4, c = INK) => this.line(d, c, w), fill = (d, c, sw = 0) => this.a.push(`<path d="${d}" fill="${c}"${sw ? ` stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"` : ''}/>`), eyes = f => [-15, 15].forEach(f), dot = q => fill(circle(q, -3, 5), INK), smile = 'M-10 11Q0 21 10 11', open = 'M-12 9H12Q11 25 0 25Q-11 25 -12 9Z', wavy = 'M-11 15Q-6 9 -1 14T11 13';
-      for (const q of [-29, 29]) this.a.push(`<ellipse cx="${q}" cy="10" rx="8" ry="5.5" fill="${mood === 'sick' ? '#6f9e4c' : '#d9513a'}" opacity="${mood === 'love' ? .6 : .38}"/>`);
-      if (mood === 'happy' || mood === 'laugh') l('M-22 1Q-15 -10 -8 1M8 1Q15 -10 22 1');
-      if (mood === 'love') eyes(q => fill(`M${q} 6C${q - 14} -3 ${q - 10} -13 ${q - 4.5} -12C${q - 1.5} -12 ${q} -9 ${q} -7.5C${q} -9 ${q + 1.5} -12 ${q + 4.5} -12C${q + 10} -13 ${q + 14} -3 ${q} 6Z`, '#d63a24'));
-      if (mood === 'think') { fill(circle(-11, -7, 5) + circle(19, -7, 5), INK); l('M8 -20Q17 -26 25 -18', 3.5); l('M-3 15L10 12'); }
-      if (mood === 'wink') { dot(-15); l('M8 -1Q15 -9 22 -1'); }
-      if (mood === 'sweat') { eyes(dot); l(wavy); fill('M36 -24C41 -16 44 -12 44 -8C44 0 28 0 28 -8C28 -12 31 -16 36 -24Z', '#8db4ee', 3); }
-      if (mood === 'dizzy') { eyes(q => l(`M${q - 6} -9L${q + 6} 3M${q + 6} -9L${q - 6} 3`)); l(wavy); }
-      if (mood === 'cool') { fill('M-29 -11H-3L-6 3Q-15 9 -25 3Z M29 -11H3L6 3Q15 9 25 3Z', INK); l('M-30 -11H30', 4.5); l('M-7 14Q4 19 11 10'); }
-      if (mood === 'shout') { l('M-23 -10L-10 -3L-23 4M23 -10L10 -3L23 4'); fill('M-12 10Q0 4 12 10Q13 27 0 27Q-13 27 -12 10Z', '#c9402c', 4); }
-      if (mood === 'sick') { l('M-22 -3H-8M8 -3H22M-23 -13L-9 -16M23 -13L9 -16', 3.8); l(wavy); }
-      if (mood === 'wow') eyes(q => fill(poly(5, 11, 5, -3).replace(/([ML])(-?\d+)/g, (_, m, x) => m + (+x + q)), '#dc9a00', 2.5));
-      if (mood === 'laugh' || mood === 'wow') fill(open, '#c9402c', 4); if (['happy', 'love', 'wink'].includes(mood)) l(smile);
-      if (glasses && mood !== 'cool') l(circle(-16, -3, 14) + circle(16, -3, 14), 3.6); }); }
+function drawFace(s, mood, glasses) { // the eyes are at y -3
+  if (MOODS.indexOf(mood) < 7) {
+    const dot = (q, y, n) => s.a.push(`<circle cx="${q}" cy="${y}" r="${n}" fill="${INK}"/>`);
+    for (const q of [-29, 29]) s.a.push(`<ellipse cx="${q}" cy="10" rx="8" ry="5.5" fill="#d9513a" opacity=".38"/>`);
+    if (mood === 'sleep') s.line('M-22 -3Q-15 4 -8 -3M8 -3Q15 4 22 -3', INK, 4);
+    else if (mood === 'cry') { s.line('M-22 -2Q-15 -10 -8 -2M8 -2Q15 -10 22 -2', INK, 4); s.line('M-17 6V18M17 6V18', '#5b8fe0', 5); }
+    else for (const q of [-15, 15]) { if (mood === 'wide') s.a.push(`<circle cx="${q}" cy="-3" r="8" fill="#fff" stroke="${INK}" stroke-width="3.5"/>`); dot(q, -3, mood === 'wide' ? 3 : 5); }
+    if (mood === 'worry') s.line('M-23 -11L-9 -17M23 -11L9 -17', INK, 3.5); if (mood === 'angry') s.line('M-23 -17L-9 -10M23 -17L9 -10', INK, 3.5);
+    if (glasses) s.line(circle(-16, -3, 14) + circle(16, -3, 14), INK, 3.6);
+    s.line({ sleep: 'M-5 12Q0 16 5 12', worry: 'M-9 16Q-4 9 0 14Q5 18 9 12', cry: 'M-9 19Q0 8 9 19', wide: circle(0, 15, 5), angry: 'M-9 17Q0 9 9 17', flat: 'M-9 14H9' }[mood] || 'M-10 11Q0 21 10 11', INK, 4);
+    return;
+  }
+  const l = (d, w = 4, c = INK) => s.line(d, c, w), fill = (d, c, sw = 0) => s.a.push(`<path d="${d}" fill="${c}"${sw ? ` stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"` : ''}/>`), eyes = f => [-15, 15].forEach(f), dot = q => fill(circle(q, -3, 5), INK), smile = 'M-10 11Q0 21 10 11', open = 'M-12 9H12Q11 25 0 25Q-11 25 -12 9Z', wavy = 'M-11 15Q-6 9 -1 14T11 13';
+  for (const q of [-29, 29]) s.a.push(`<ellipse cx="${q}" cy="10" rx="8" ry="5.5" fill="${mood === 'sick' ? '#6f9e4c' : '#d9513a'}" opacity="${mood === 'love' ? .6 : .38}"/>`);
+  if (mood === 'happy' || mood === 'laugh') l('M-22 1Q-15 -10 -8 1M8 1Q15 -10 22 1');
+  if (mood === 'love') eyes(q => fill(`M${q} 6C${q - 14} -3 ${q - 10} -13 ${q - 4.5} -12C${q - 1.5} -12 ${q} -9 ${q} -7.5C${q} -9 ${q + 1.5} -12 ${q + 4.5} -12C${q + 10} -13 ${q + 14} -3 ${q} 6Z`, '#d63a24'));
+  if (mood === 'think') { fill(circle(-11, -7, 5) + circle(19, -7, 5), INK); l('M8 -20Q17 -26 25 -18', 3.5); l('M-3 15L10 12'); }
+  if (mood === 'wink') { dot(-15); l('M8 -1Q15 -9 22 -1'); }
+  if (mood === 'sweat') { eyes(dot); l(wavy); fill('M36 -24C41 -16 44 -12 44 -8C44 0 28 0 28 -8C28 -12 31 -16 36 -24Z', '#8db4ee', 3); }
+  if (mood === 'dizzy') { eyes(q => l(`M${q - 6} -9L${q + 6} 3M${q + 6} -9L${q - 6} 3`)); l(wavy); }
+  if (mood === 'cool') { fill('M-29 -11H-3L-6 3Q-15 9 -25 3Z M29 -11H3L6 3Q15 9 25 3Z', INK); l('M-30 -11H30', 4.5); l('M-7 14Q4 19 11 10'); }
+  if (mood === 'shout') { l('M-23 -10L-10 -3L-23 4M23 -10L10 -3L23 4'); fill('M-12 10Q0 4 12 10Q13 27 0 27Q-13 27 -12 10Z', '#c9402c', 4); }
+  if (mood === 'sick') { l('M-22 -3H-8M8 -3H22M-23 -13L-9 -16M23 -13L9 -16', 3.8); l(wavy); }
+  if (mood === 'wow') eyes(q => fill(poly(5, 11, 5, -3).replace(/([ML])(-?\d+)/g, (_, m, x) => m + (+x + q)), '#dc9a00', 2.5));
+  if (mood === 'laugh' || mood === 'wow') fill(open, '#c9402c', 4); if (['happy', 'love', 'wink'].includes(mood)) l(smile);
+  if (glasses && mood !== 'cool') l(circle(-16, -3, 14) + circle(16, -3, 14), 3.6);
 }
 
 const PEOPLE = ['person', 'bob', 'bun', 'curly'];
 
-export { ICONS, BODY, ALIAS, SPARE, PEOPLE, MOODS, FEEL, WEAR, shapeOf, tall, Figure };
+export { INK, ICONS, BODY, SPARE, PEOPLE, MOODS, WEAR, named, feeling, shapeOf, top, tall, drawFace, rr, circle, clamp };
