@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /* Crayon comic pages. Write only the story in page.mjs, then run:  node toon.mjs page.mjs
-   It writes index.html beside page.mjs, one screenshot per section in shots/, and prints every
-   overlap or cut-off it finds (text and shapes). Needs Node 22+ and Chrome (CHROME=/path if elsewhere).
+   It writes index.html beside page.mjs, one screenshot per section in shots/, and prints whatever is cut off,
+   overlapped, unreadable, or not drawn as written. Needs Node 22+ and Chrome (CHROME=/path if elsewhere).
 
    export default ({ page, strip, panel, scene }) => page({
      title: 'Tab title', search: 'one or two English sentences on what the page shows', h1: 'Heading',
      sections: [                      // first section may leave out its heading: [null, ...]
        ['Section heading', strip(     // three or four panels
-         panel(s => {                 // 440 wide; the floor, the names and the balloons place themselves
+         panel(s => {                 // 440 wide (660 in a strip of two); floor, names and balloons place themselves
            s.tag('① 읽기');
            const r = s.who(110, 'reader', 'blue', { shape: 'can', glasses: true });
            const w = s.who(330, 'writer', 'green', { shape: 'can', prop: 'pencil', mood: 'worry' });
+           s.arrow(r, w, 'blue', { label: 'UPDATE' });
            s.say(r, '저는 읽기 전용이라\n넘길게요!');  s.say(w, '썼어요!');
            s.note('caption along the bottom');
          }), panel(...), panel(...))],
@@ -25,14 +26,14 @@
    icon(x, y, name, colour, k)   about 70 x 70, centred
      pencil lens key lock clock mail plug pipe book gear shield phone rocket retry parcel bell bug coin flag tag tomb wrench scope
    say(who, 'line\nline', { x, y, size })     card(x, y, 'line\nline', colour, { size, gift })
-   text(x, y, str, { size, c, anchor })  arrow(x1, y1, x2, y2, colour, { label, bend, dash })
+   text(x, y, str, { size, c, anchor })  arrow(from, to, colour, { label, bend, dash })  from, to = what who, icon or card returned, or x, y
    cross(x, y, k)  check(x, y, k)  line(pathData, colour, width, { dash })  obj(pathData, colour)
    In a panel: free area y 66-228 above the heads, characters y 236-366, names at 398. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chrome, check, inspect } from '../../artifact-style/assets/check.mjs';
 
 const HEX = { blue: ['#2c62c8', '#1f4fae'], green: ['#2c8c45', '#1f7235'], amber: ['#dc9a00', '#8a5d00'], red: ['#d63a24', '#c02f1b'], purple: ['#7b46b8', '#653699'], pink: ['#cc4486', '#ad2f6d'], teal: ['#14807a', '#0d645f'], ink: ['#33291f', '#33291f'] };
 const hex = c => (HEX[c] || [c])[0], dark = c => (HEX[c] || [c, c])[1], INK = HEX.ink[0];
@@ -70,26 +71,36 @@ const ICONS = { // o = filled shape, l = line
   scope: (o, l) => { l('M-6 14L-18 36M0 12L12 36'); o('M-34 12L14 -26L30 -6L-20 28Z'); },
 };
 
-class Scene {
-  constructor(w, h, panel) { Object.assign(this, { w, h, panel, a: [], l: [], t: [], says: [], alt: [], k: 1, floor: panel ? 366 : h - 60 }); }
+const SHAPES = ['box', 'can', 'bean', 'doc', 'person', 'chest'], FACES = ['smile', 'worry', 'cry', 'wide', 'angry', 'sleep', 'flat'];
+
+class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn as written goes to `bad` and from there to the list of faults
+  constructor(w, h, panel) { Object.assign(this, { w, h, panel, a: [], l: [], t: [], says: [], alt: [], bad: new Set(), links: new Map(), k: 1, floor: panel ? 366 : h - 60 }); }
   at(x, y, k, fn, rot = 0) {
     const [a, l, k0] = [this.a, this.l, this.k]; this.a = []; this.l = []; this.k = k0 * k; fn(); this.k = k0;
     const g = q => q.length ? [`<g transform="translate(${r(x)} ${r(y)})${rot ? ` rotate(${rot})` : ''}${k !== 1 ? ` scale(${k})` : ''}">${q.join('')}</g>`] : [];
     this.a = [...a, ...g(this.a)]; this.l = [...l, ...g(this.l)];
   }
-  item(kind, name, fn, box) { const a = this.a; this.a = []; fn(); this.a = [...a, `<g data-k="${kind}" data-n="${esc(name)}"${box ? ` data-b="${box.map(r)}"` : ''}>${this.a.join('')}</g>`]; }
+  item(kind, name, fn, box, parts) { const a = this.a; this.a = []; fn(); this.a = [...a, `<g data-k="${kind}" data-n="${esc(name)}"${box ? ` data-b="${box.map(r)}"` : ''}${parts && this.checked ? ` data-parts="${JSON.stringify(parts.map(b => b.map(r)))}"` : ''}>${this.a.join('')}</g>`]; }
+  hue(c) { if (this.checked && !HEX[c] && !/^(#[\da-f]{3,8}|(rgb|hsl)a?\(.*)$/i.test(c)) this.bad.add(`colour "${c}" is not one of ${Object.keys(HEX).join(' ')}`); }
+  asked(what, o, names, numbers = []) { if (!this.checked) return; for (const k of Object.keys(o || {})) if (!names.includes(k)) this.bad.add(`${what} has no option "${k}": ${names.join(' ')}`); if (numbers.some(v => !Number.isFinite(v))) this.bad.add(`${what} needs numbers for its place, not ${numbers.map(v => typeof v === 'object' ? 'an object' : v).join(', ')}`); }
   obj(d, c, { sw = 6, wash = .16, hatch = .3, base = '#fbf6e9' } = {}) {
-    c = hex(c); sw = Math.max(sw, 3.4 / this.k);
+    this.hue(c); if (/NaN|undefined/.test(d)) this.bad.add('a shape has a place that is not a number'); c = hex(c); sw = Math.max(sw, 3.4 / this.k);
     this.a.push(`<path d="${d}" fill="${base}"/><path d="${d}" fill="${c}" opacity="${wash}"/>${hatch ? `<path d="${d}" fill="${c}" opacity="${hatch}" mask="url(#hatch)"/>` : ''}<path d="${d}" fill="none" stroke="${c}" stroke-width="${r(sw)}" stroke-linejoin="round"/>`);
     if (this.k >= .7) this.l.push(`<path d="${d}" stroke="${c}"/>`);
   }
-  line(d, c = 'ink', sw = 6, { op, dash } = {}) { this.a.push(`<path d="${d}" fill="none" stroke="${hex(c)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${op ? ` opacity="${op}"` : ''}${dash ? ` stroke-dasharray="${dash === true ? '14 12' : dash}"` : ''}/>`); }
-  text(x, y, s, { size = 24, c = 'ink', anchor = 'middle', rot = 0 } = {}) {
+  line(d, c = 'ink', sw = 6, { op, dash } = {}) { this.hue(c); if (/NaN|undefined/.test(d)) this.bad.add('a line has a place that is not a number'); this.a.push(`<path d="${d}" fill="none" stroke="${hex(c)}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${op ? ` opacity="${op}"` : ''}${dash ? ` stroke-dasharray="${dash === true ? '14 12' : dash}"` : ''}/>`); }
+  text(x, y, s, o = {}) {
+    const { size = 24, c = 'ink', anchor = 'middle', rot = 0 } = o; this.hue(c); this.asked('text', o, ['size', 'c', 'anchor', 'rot'], [x, y]); s = String(s);
+    if (s.includes('\n')) return s.split('\n').forEach((q, i) => this.text(x, y + i * size * 1.2, q, o));
     this.t.push(`<text x="${r(x)}" y="${r(y)}" font-size="${r(size)}" fill="${dark(c)}" text-anchor="${anchor}"${rot ? ` transform="rotate(${rot} ${r(x)} ${r(y)})"` : ''}>${esc(s)}</text>`);
     this.alt.push(s);
   }
-  tag(s, c) { this.text(24, 46, s, { anchor: 'start', size: Math.min(27, 27 * (this.w - 50) / W(s, 27)), c }); }
-  note(s, c) { this.noted = true; this.text(this.w / 2, this.floor + 74, s, { size: Math.min(24, 24 * (this.w - 52) / W(s, 24)), c }); }
+  wrap(s, size, max, n) { // the lines as written, or as few as fit; the size gives way down to 18
+    const fit = q => { const out = ['']; for (const w of s.split(/\s+/)) { const t = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (W(t, q) <= max || !out.at(-1)) out[out.length - 1] = t; else out.push(w); } return out; }, one = Math.min(size, size * max / W(s, size));
+    if (!s.includes('\n') && one >= 18) return [[s], one]; let q = Math.min(size, 22), L = s.includes('\n') ? s.split('\n') : fit(q); while (q > 18 && L.length > n) L = fit(--q); q = Math.min(q, ...L.map(t => q * max / W(t, q)));
+    if (L.length > n || q < 18) this.bad.add(`"${s.replace(/\n/g, ' ')}" is too long for ${n} lines`); return [L, q]; }
+  tag(s, c) { const [L, size] = this.wrap(String(s), 27, this.w - 50, 2); L.forEach((q, i) => this.text(24, L.length > 1 ? 36 + i * 24 : 46, q, { anchor: 'start', size, c })); }
+  note(s, c) { const [L, size] = this.wrap(String(s), 24, this.w - 52, 2); this.noted = Math.max(this.noted || 0, L.length); L.forEach((q, i) => this.text(this.w / 2, this.floor + 74 + i * 27, q, { size, c })); }
   face(x, y, k, mood, glasses) { this.at(x, y, k, () => {
     const dot = (q, y, n) => this.a.push(`<circle cx="${q}" cy="${y}" r="${n}" fill="${INK}"/>`);
     for (const q of [-29, 29]) this.a.push(`<ellipse cx="${q}" cy="10" rx="8" ry="5.5" fill="#d9513a" opacity=".38"/>`);
@@ -101,8 +112,11 @@ class Scene {
     this.line({ sleep: 'M-5 12Q0 16 5 12', worry: 'M-9 16Q-4 9 0 14Q5 18 9 12', cry: 'M-9 19Q0 8 9 19', wide: circle(0, 15, 5), angry: 'M-9 17Q0 9 9 17', flat: 'M-9 14H9' }[mood] || 'M-10 11Q0 21 10 11', INK, 4);
   }); }
   drawIcon(name, c) { const f = typeof name === 'function' ? name : ICONS[name]; if (!f) throw Error(`no icon "${name}": ${Object.keys(ICONS).join(' ')}`); f((d, o) => this.obj(d, c, { sw: 4.5, wash: .2, ...o }), (d, w = 5) => this.line(d, c, w)); }
-  icon(x, y, name, c = 'ink', k = 1) { this.item('icon', name, () => this.at(x, y, k, () => this.drawIcon(name, c))); }
-  who(x, name, c, { shape = 'box', mood = 'smile', prop, side = 'R', glasses, cap, wave, y = this.floor, k = 1, w = shape === 'chest' ? 160 : 116, h = 126 } = {}) {
+  icon(x, y, name, c = 'ink', k = 1) { this.asked('icon', {}, [], [x, y, k]); this.item('icon', name, () => this.at(x, y, k, () => this.drawIcon(name, c))); return this.place(x - 36 * k, y - 36 * k, x + 36 * k, y + 36 * k); }
+  place(left, top, right, bottom, more) { return { x: (left + right) / 2, y: (top + bottom) / 2, left, top, right, bottom, scene: this, ...more }; }
+  who(x, name, c = 'ink', o = {}) {
+    const { shape = 'box', mood = 'smile', prop, side = 'R', glasses, cap, wave, y = this.floor, k = 1, w = shape === 'chest' ? 160 : 116, h = 126 } = o; this.asked('who', o, ['shape', 'mood', 'prop', 'side', 'glasses', 'cap', 'wave', 'y', 'k', 'w', 'h'], [x, y, k, w, h]);
+    if (this.checked) for (const [what, v, all] of [['shape', shape, SHAPES], ['mood', mood, FACES], ['side', side, ['L', 'R']]]) if (!all.includes(v)) this.bad.add(`who "${name}": ${what} "${v}" is not one of ${all.join(' ')}`);
     const q = w / 2, d = side === 'L' ? -1 : 1, hand = q + (prop ? 58 : wave ? 30 : 6);
     x = clamp(x, (d < 0 ? hand : q + 6) * k + 16, this.w - (d > 0 ? hand : q + 6) * k - 16);
     this.item('who', name || 'character', () => this.at(x, y, k, () => {
@@ -116,11 +130,13 @@ class Scene {
       this.face(0, shape === 'person' ? -78 : shape === 'can' || shape === 'chest' ? 72 - h : -h / 2 - 6, shape === 'person' ? .85 : 1.05, mood, glasses);
       if (cap) this.obj(`M-44 ${2 - h}C-40 ${-h - 38} 40 ${-h - 38} 44 ${2 - h}L72 ${4 - h}V${14 - h}H-44Z`, cap === true ? c : cap, { sw: 5, wash: .4 });
       if (prop) this.at(d * (q + 30), -78, .68, () => this.drawIcon(prop, c));
-    }));
+    }), null, [shape === 'person' ? [x - 44 * k, y - 126 * k, x + 44 * k, y] : [x - q * k, y - h * k, x + q * k, y], ...(prop ? [[x + (d * (q + 30) - 25) * k, y - 103 * k, x + (d * (q + 30) + 25) * k, y - 53 * k]] : [])]);
     if (name) { const size = 24, half = W(name, size) / 2 + 20; this.text(clamp(x, half, this.w - half), y + 32, name, { c, size }); }
-    return { x, top: y - (h + (cap ? 34 : shape === 'bean' ? 0 : 4)) * k, name };
+    const reach = (prop ? 60 : wave ? 30 : 0) * k, who = this.place(x - q * k, y - (h + (cap ? 34 : shape === 'bean' ? 0 : 4)) * k, x + q * k, y, { x, y: y - 45 * k, name, below: name ? 44 : 8, L: d < 0 ? reach : 0, R: d > 0 ? reach : 0 }); (this.cast ??= []).push(who); return who;
   }
-  say(who, str, { x, y, size } = {}) { this.says.push({ who, lines: str.split('\n'), x, y, fixed: size }); }
+  say(who, str, o = {}) {
+    if (typeof who === 'string') who = this.cast?.find(q => q.name === who) || who; if (!who || who.top == null || who.scene && who.scene !== this) return void this.bad.add(`say("${String(str).replace(/\n/g, ' ')}"): ${who?.name || who} is not a character of this drawing`);
+    const { x, y, size } = o; this.asked('say', o, ['x', 'y', 'size']); this.says.push({ who, lines: String(str).split('\n'), x, y, fixed: size }); }
   fit(b, size) {
     const n = b.lines.length, w = Math.max(...b.lines.map(s => W(s, size))); b.size = size; b.lh = size * 1.18;
     b.rx = w / 2 * (n > 1 ? 1.2 : 1.15) + 12; b.ry = n * b.lh / 2 * (n > 1 ? 1.27 : 1.4) + 8;
@@ -144,110 +160,60 @@ class Scene {
     this.item('say', lines.join(' '), () => this.a.push(`<path d="M${out.map(q => q.map(r).join(' ')).join('L')}Z" fill="#fffefb" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>`), [x - rx, y - ry, x + rx, y + ry]);
     const at = this.alt.length; lines.forEach((s, i) => this.text(x, y - lines.length * lh / 2 + lh * (i + .77), s, { size })); this.alt.splice(at, lines.length, `${who.name || ''}: ${lines.join(' ')}`);
   }
-  card(x, y, str, c = 'ink', { size = 24, rot = -1.2, gift } = {}) {
-    const lines = str.split('\n'), lh = size * 1.28, w = Math.max(...lines.map(s => W(s, size))) / 2 + 18, h = lines.length * lh / 2 + 9;
+  card(x, y, str, c = 'ink', o = {}) {
+    const { size = 24, rot = -1.2, gift } = o; this.asked('card', o, ['size', 'rot', 'gift'], [x, y]); const lines = String(str).split('\n'), lh = size * 1.28, w = Math.max(...lines.map(s => W(s, size))) / 2 + 18, h = lines.length * lh / 2 + 9;
     this.item('card', lines.join(' '), () => this.at(x, y, 1, () => { this.obj(rr(-w, -h, 2 * w, 2 * h, 6), c, { sw: 5, hatch: 0, wash: .09, base: '#fffdf6' }); if (gift) this.line(`M0 ${-h}c-30 -32 -44 -2 0 0c44 -2 30 -32 0 0`, 'amber', 5); }, rot));
-    lines.forEach((s, i) => this.text(x, y + (i - (lines.length - 1) / 2) * lh + size * .33, s, { size, c, rot }));
+    lines.forEach((s, i) => this.text(x, y + (i - (lines.length - 1) / 2) * lh + size * .33, s, { size, c, rot })); return this.place(x - w, y - h, x + w, y + h);
   }
-  arrow(x1, y1, x2, y2, c = 'ink', { label, bend = 0, dash, sw = 6, size = 23 } = {}) {
+  arrow(...given) { // each end is x, y or something that was drawn; between two of those every further arrow gets a line of its own
+    const end = () => typeof given[0] === 'object' && given[0] ? given.shift() : { x: given.shift(), y: given.shift() }, A = end(), B = end(), [c = 'ink', o = {}] = given, { label, bend = 0, dash, sw = 6, size = 23 } = o; let { x: x1, y: y1 } = A, { x: x2, y: y2 } = B; this.asked('arrow', o, ['label', 'bend', 'dash', 'sw', 'size'], [x1, y1, x2, y2]); if (this.checked && ![x1, y1, x2, y2].every(Number.isFinite)) return;
+    if ([A, B].some(q => q.scene && q.scene !== this)) return void this.bad.add('an arrow points at something in another drawing');
+    if (A.scene || B.scene) { const box = q => ({ L: 0, R: 0, below: 0, left: q.x, right: q.x, top: q.y, bottom: q.y, ...q }), a = box(A), b = box(B), g = q => q.scene ? 10 : 0, key = [A, B].map(q => this.links.get(q) || (this.links.set(q, this.links.size + 1), this.links.get(q))).sort().join(), n = this.links.get(key) || 0; this.links.set(key, n + 1);
+      if (a.right < b.left || b.right < a.left) { const s = a.right < b.left ? 1 : -1; x1 = s > 0 ? a.right + a.R + g(A) : a.left - a.L - g(A); x2 = s > 0 ? b.left - b.L - g(B) : b.right + b.R + g(B); const mid = Math.max(a.top, b.top) < Math.min(a.bottom, b.bottom) ? A.scene && B.scene ? Math.min(y1, y2) : A.scene ? y2 : y1 : null; y1 = (mid ?? y1) - n * 46; y2 = (mid ?? y2) - n * 46; if ((x2 - x1) * s < 30) this.bad.add(`no room for the arrow between "${A.name || 'one'}" and "${B.name || 'the other'}"`); }
+      else { const s = a.bottom < b.top ? 1 : -1, x = Math.max(a.left, b.left) / 2 + Math.min(a.right, b.right) / 2; x1 = x2 = x + n * 46; y1 = s > 0 ? a.bottom + a.below + g(A) : a.top - g(A); y2 = s > 0 ? b.top - g(B) : b.bottom + b.below + g(B); if ((y2 - y1) * s < 30) this.bad.add(`no room for the arrow between "${A.name || 'one'}" and "${B.name || 'the other'}"`); } }
     const L = Math.hypot(x2 - x1, y2 - y1) || 1, mx = (x1 + x2) / 2 + (y2 - y1) / L * bend, my = (y1 + y2) / 2 - (x2 - x1) / L * bend, ang = Math.atan2(y2 - my, x2 - mx) * 180 / Math.PI;
-    this.line(`M${r(x1)} ${r(y1)}Q${r(mx)} ${r(my)} ${r(x2)} ${r(y2)}`, c, sw, { dash }); this.at(x2, y2, 1, () => this.line('M-16 -11L0 0L-16 11', c, sw), r(ang));
-    if (label) this.text((x1 + x2 + 2 * mx) / 4, (y1 + y2 + 2 * my) / 4 - 14, label, { size, c });
+    const before = this.a; if (this.checked) this.a = []; this.line(`M${r(x1)} ${r(y1)}Q${r(mx)} ${r(my)} ${r(x2)} ${r(y2)}`, c, sw, { dash }); this.at(x2, y2, 1, () => this.line('M-16 -11L0 0L-16 11', c, sw), r(ang)); if (this.checked) this.a = [...before, `<g data-arrow="${[x1, y1, mx, my, x2, y2].map(r)}">${this.a.join('')}</g>`];
+    if (label) this.text((x1 + x2 + 2 * mx) / 4, (y1 + y2 + 2 * my) / 4 - 14 - (String(label).split('\n').length - 1) * size * 1.2, label, { size, c });
   }
   cross(x, y, k = 1) { this.at(x, y, k, () => this.line('M-24 -24L24 24M24 -24L-24 24', 'red', 8)); }
   check(x, y, k = 1) { this.at(x, y, k, () => this.line('M-22 0L-6 18L26 -22', 'green', 9)); }
   svg(seed) {
     let frame = ''; const { w, h } = this;
     if (this.panel) { const j = i => (Math.sin(seed * 12.99 + i * 78.23) * 43758.5 % 1) * 5; frame = `<path data-frame="1" d="M${r(9 + j(1))} ${r(9 + j(2))}L${r(w - 9 + j(3))} ${r(9 + j(4))}L${r(w - 9 + j(5))} ${r(h - 9 + j(6))}L${r(9 + j(7))} ${r(h - 9 + j(8))}Z" fill="none" stroke="${INK}" stroke-width="7.5" stroke-linejoin="round"/>`; }
-    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(this.alt.join('. '))}"${this.panel ? ' data-panel="1"' : ''}>\n<g filter="url(#crayon)">${this.a.join('')}${frame}</g>\n<g filter="url(#loose)" fill="none" stroke-width="2" opacity=".6">${this.l.join('')}</g>\n${this.t.join('\n')}\n</svg>`;
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(this.alt.join('. '))}"${this.panel ? ' data-panel="1"' : ''}${this.checked && this.bad.size ? ` data-bad="${esc(JSON.stringify([...this.bad]))}"` : ''}>\n<g filter="url(#crayon)">${this.a.join('')}${frame}</g>\n<g filter="url(#loose)" fill="none" stroke-width="2" opacity=".6">${this.l.join('')}</g>\n${this.t.join('\n')}\n</svg>`;
   }
 }
 
 function kit() {
   let seed = 1;
-  const draw = (w, h, fn, panel) => { const s = new Scene(w, h, panel); fn(s); s.layout(); return s; };
-  return { W, INK,
+  const draw = (w, h, fn, panel) => { const s = new Scene(w, h, panel); s.checked = true; fn(s); s.layout(); if (!s.a.length && s.t.length < 2) s.bad.add('nothing is drawn here'); return s; };
+  const strip = (...ps) => { ps = ps.flat(); const S = ps.map(p => p(ps.length)), noted = Math.max(0, ...S.map(s => s.noted || 0)), n = ps.length, cols = n < 5 ? n : n % 4 ? 3 : 4; if (noted) S.forEach(s => s.h = 428 + noted * 34); return `<div class="strip" style="--n:${cols}${n === 1 ? ';max-width:560px;margin:0 auto' : ''}">\n${S.map(s => s.svg(seed++)).join('\n')}\n</div>`; };
+  const parts = (sec, bad) => { let [h, ...b] = [sec].flat(); if (typeof h === 'function' || /^\s*<(div|svg)/.test(h)) [h, b] = [null, [h, ...b]]; b = b.flat(9).map(q => typeof q === 'function' ? strip(q) : q); if (!b.some(Boolean)) bad.push(`section "${h}" has no drawing`); return [h, ...b.filter(Boolean)]; }; // the heading may be left out, and a panel may stand alone
+  return { W, INK, strip,
     panel: fn => n => draw({ 2: 660, 3: 440 }[n] || 440, 420, fn, true),
-    strip: (...ps) => { const S = ps.map(p => p(ps.length)); if (S.some(s => s.noted)) S.forEach(s => s.h = 462); return `<div class="strip" style="--n:${ps.length}">\n${S.map(s => s.svg(seed++)).join('\n')}\n</div>`; },
     scene: (w, h, fn) => `<div class="wide">${draw(w, h, fn).svg()}</div>`,
     page: ({ title, search = '', h1 = title, lang = 'ko', sections, footer = '', css = '' }) => {
-      const starter = fs.readFileSync(new URL('../../artifact-style/assets/starter.html', import.meta.url), 'utf8').replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>\n<meta name="claude:search" content="${esc(search)}">`);
+      const bad = []; sections = sections.map(q => parts(q, bad)); const starter = fs.readFileSync(new URL('../../artifact-style/assets/starter.html', import.meta.url), 'utf8').replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>\n<meta name="claude:search" content="${esc(search)}">`);
       return `<!DOCTYPE html>\n<html lang="${lang}">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n${starter}\n<style>
 body { margin: 0; color: ${INK}; } h1 { font-size: 46px; line-height: 1.25; margin: 36px 0 10px; } h2 { font-size: 34px; line-height: 1.3; margin: 52px 0 12px; }
 svg[role=img] { display: block; width: 100%; height: auto; } .strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; } .wide { overflow-x: auto; }
 footer { font-size: 15px; margin: 52px 0 30px; } a { color: ${dark('blue')}; }
 @media (max-width: 760px) { .strip { grid-template-columns: 1fr; } .wide svg { min-width: 860px; } h1 { font-size: 34px; } h2 { font-size: 28px; } }
-${css}</style>\n<main>\n<h1>${esc(h1)}</h1>\n${sections.map(([h, ...b]) => `<section>${h ? `<h2>${esc(h)}</h2>` : ''}\n${b.join('\n')}\n</section>`).join('\n')}\n<footer>${footer}</footer>\n</main>\n</html>\n`;
+${css}</style>\n<main${bad.length ? ` data-bad="${esc(JSON.stringify(bad))}"` : ''}>\n<h1>${esc(h1)}</h1>\n${sections.map(([h, ...b]) => `<section>${h ? `<h2>${esc(h)}</h2>` : ''}\n${b.join('\n')}\n</section>`).join('\n')}\n<footer>${footer}</footer>\n</main>\n</html>\n`;
     } };
-}
-
-// Runs in the page. Text and shapes: anything cut off by its panel or lying over something else.
-function inspect() {
-  const out = [];
-  document.querySelectorAll('section').forEach((sec, si) => sec.querySelectorAll('svg[role=img]').forEach((svg, pi) => {
-    const R = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, z = vb.width / R.width, say = m => out.push(`shot ${si + 1}, drawing ${pi + 1}: ${m}`);
-    const box = e => { if (e.dataset.b) return e.dataset.b.split(',').map(Number); const b = e.getBoundingClientRect(); return [(b.left - R.left) * z, (b.top - R.top) * z, (b.right - R.left) * z, (b.bottom - R.top) * z]; };
-    const m = svg.dataset.panel ? 11 : 0, sides = ['left', 'top', 'right', 'bottom'];
-    const cut = (b, m, what) => { const over = [m - b[0], m - b[1], b[2] - vb.width + m, b[3] - vb.height + m], i = over.indexOf(Math.max(...over)); if (over[i] > 2) say(`${what} is cut off at the ${sides[i]} by ${Math.round(over[i])}`); };
-    const lap = (a, b) => [Math.min(a[2], b[2]) - Math.max(a[0], b[0]), Math.min(a[3], b[3]) - Math.max(a[1], b[1])], inside = (a, b) => a[0] >= b[0] - 3 && a[1] >= b[1] - 6 && a[2] <= b[2] + 3 && a[3] <= b[3] + 6;
-    const T = [...svg.querySelectorAll('text')].map(e => { const b = box(e), h = (b[3] - b[1]) * .16; return { n: `text "${e.textContent}"`, b: [b[0], b[1] + h, b[2], b[3] - h] }; });
-    const I = [...svg.querySelectorAll('[data-k]')].map(e => ({ k: e.dataset.k, n: `${e.dataset.k} "${e.dataset.n}"`, b: box(e) }));
-    T.forEach(t => cut(t.b, m, t.n)); I.forEach(i => cut(i.b, m, i.n));
-    const M = svg.getScreenCTM().inverse(); svg.querySelectorAll('g[filter="url(#crayon)"] path:not([data-frame]):not([data-k] *)').forEach(e => { cut(box(e), 0, 'a line or shape');
-      if (e.getAttribute('stroke') === null) return; const C = M.multiply(e.getScreenCTM()), L = e.getTotalLength(), hit = new Set();
-      for (let i = 0; i <= L; i += 5) { const p = e.getPointAtLength(i).matrixTransform(C); for (const t of T) if (p.x > t.b[0] + 3 && p.x < t.b[2] - 3 && p.y > t.b[1] + 5 && p.y < t.b[3] - 5) hit.add(t.n); } hit.forEach(n => say(`a line runs through ${n}`)); });
-    T.forEach((a, i) => { T.slice(i + 1).forEach(b => { const [x, y] = lap(a.b, b.b); if (x > 1 && y > 3) say(`${a.n} overlaps ${b.n}`); });
-      I.forEach(b => { const [x, y] = lap(a.b, b.b); if (x > 4 && y > 4 && (b.k === 'who' || b.k === 'icon' || !inside(a.b, b.b))) say(`${a.n} runs across ${b.n}`); }); });
-    I.forEach((a, i) => I.slice(i + 1).forEach(b => { const [x, y] = lap(a.b, b.b); if (x > 9 && y > 9 && !(a.k === 'card' && inside(b.b, a.b))) say(`${a.n} covers ${b.n}`); }));
-  }));
-  return out;
-}
-
-async function chrome(fn) {
-  const bin = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].find(p => fs.existsSync(p));
-  if (!bin) throw Error('Chrome not found: set CHROME=/path/to/chrome');
-  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), proc = spawn(bin, ['--headless=new', '--hide-scrollbars', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${prof}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const gone = new Promise(ok => proc.once('exit', ok)); let ws, send;
-  try {
-    const url = await new Promise((ok, no) => { let s = ''; proc.stderr.on('data', d => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); proc.once('error', no); proc.once('exit', () => no(Error('Chrome quit: ' + s))); });
-    ws = new WebSocket(url); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-    let id = 0; const wait = new Map(), events = [];
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { const [ok, no] = wait.get(m.id); wait.delete(m.id); m.error ? no(Error(m.error.message)) : ok(m.result); } else for (const f of events) f(m); };
-    send = (method, params = {}, sessionId) => new Promise((ok, no) => { wait.set(++id, [ok, no]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
-    const open = async (file, width) => {
-      const { targetId } = await send('Target.createTarget', { url: 'about:blank' }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }), cmd = (m, p) => send(m, p, sessionId);
-      const size = height => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-      await cmd('Page.enable'); await size(1000); const loaded = new Promise(ok => events.push(m => m.sessionId === sessionId && m.method === 'Page.loadEventFired' && ok()));
-      await cmd('Page.navigate', { url: pathToFileURL(file).href }); await loaded;
-      const run = async (f, arg) => { const v = await cmd('Runtime.evaluate', { expression: `(${f})(${JSON.stringify(arg) ?? ''})`, awaitPromise: true, returnByValue: true }); if (v.exceptionDetails) throw Error(v.exceptionDetails.exception?.description || v.exceptionDetails.text); return v.result.value; };
-      await run(() => document.fonts.ready.then(() => 1)); return { cmd, run, size };
-    };
-    return await fn(open);
-  } finally {
-    const timer = setTimeout(() => proc.kill(), 3000); if (send && ws.readyState === 1) send('Browser.close').catch(() => {}); else proc.kill();
-    await gone; clearTimeout(timer); ws?.close(); fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  }
 }
 
 export { Scene, ICONS, INK, W, setMeasure, hex, dark, esc, rr, circle, clamp, kit, chrome, inspect };
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-const src = path.resolve(process.argv[2] || 'page.mjs'), dir = path.dirname(src), html = path.join(dir, 'index.html'), shots = path.join(dir, 'shots');
-const { default: story } = await import(pathToFileURL(src).href);
-fs.writeFileSync(html, story(kit())); fs.mkdirSync(shots, { recursive: true });
-await chrome(async open => {
-  const p = await open(html, 1400);
+const src = path.resolve(process.argv[2] || 'page.mjs'), html = path.join(path.dirname(src), 'index.html');
+const { default: story } = await import(pathToFileURL(src).href), rough = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), 'rough.html');
+try { fs.writeFileSync(rough, story(kit())); await chrome(async open => { // a rough page first: Chrome measures its words, and index.html is written with the real widths
+  const p = await open(rough, 1400);
   const got = await p.run(async ss => { await document.fonts.load('700 100px Gaegu', ss.join('')); const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return [document.fonts.check('700 100px Gaegu'), ss.map(s => x.measureText(s).width / 100)]; }, [...unknown]);
-  [...unknown].forEach((s, i) => widths.set(s, got[1][i])); fs.writeFileSync(html, story(kit()));
-  const [d, m] = await Promise.all([open(html, 1400), open(html, 390)]);
-  const [bad, wide, boxes] = await Promise.all([d.run(inspect), m.run(() => document.documentElement.scrollWidth), d.run(() => [document.documentElement.scrollHeight, [...document.querySelectorAll('section')].map(e => { const b = e.getBoundingClientRect(); return { x: 0, y: b.top + scrollY, width: 1400, height: b.height, scale: 1 }; })])]);
-  await d.size(Math.ceil(boxes[0])); await m.size(1500);
-  for (const f of fs.readdirSync(shots)) if (/^(\d+|phone)\.png$/.test(f)) fs.unlinkSync(path.join(shots, f));
-  const snap = async (q, name, clip) => fs.writeFileSync(path.join(shots, name), Buffer.from((await q.cmd('Page.captureScreenshot', { clip })).data, 'base64'));
-  for (const [i, b] of boxes[1].entries()) await snap(d, `${i + 1}.png`, b);
-  await snap(m, 'phone.png');
-  if (!got[0]) console.log('warning: the Gaegu font did not load, so widths are approximate');
-  if (wide > 390) console.log(`phone: the page is ${wide}px wide on a 390px screen`);
-  console.log(bad.length ? bad.join('\n') : 'no overlaps, nothing cut off'); console.log(`${html}\n${shots}/1.png to ${boxes[1].length}.png, phone.png`);
-});
+  [...unknown].forEach((s, i) => widths.set(s, got[1][i])); story(kit());
+  const more = [...unknown].filter(s => !widths.has(s)); (await p.run(ss => { const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return ss.map(s => x.measureText(s).width / 100); }, more)).forEach((w, i) => widths.set(more[i], w)); // lines that were broken anew
+  fs.writeFileSync(html, story(kit())); if (!got[0]) console.log('warning: the Gaegu font did not load, so widths are approximate');
+  await check(open, html);
+}); } finally { fs.rmSync(path.dirname(rough), { recursive: true, force: true }); }
 }

@@ -72,6 +72,8 @@ Each skill is `plugins/yuumi/skills/<name>/SKILL.md` (plus `assets/` where neede
 
 `ww-fast` and `wwtoon-fast` spend their time only on writing a short story text; `ww-fast/assets/draw.mjs` turns it into the page.
 
+- **Art.** Characters, icons, faces and things to wear are in `ww-fast/assets/art.mjs`. A new one also goes into the word lists of both SKILL.md files. `node sheet.mjs <folder>` draws them all on one page; look at it after a change.
+- **Page check.** `artifact-style/assets/check.mjs` finds the faults of any page (`ww` runs it itself, `wwtoon/assets/toon.mjs` calls it). After a change to `toon.mjs`, the `ww-fast` pages must stay byte-identical.
 - **Shared parts.** `draw.mjs` serves both skills and imports the crayon from `wwtoon/assets/toon.mjs`, which reads `artifact-style/assets/starter.html`. The story grammar is written out in both SKILL.md files, because reading a separate file costs a turn: change the grammar in all three places.
 - **No Chrome.** Glyph widths of Gaegu Bold are a table in `draw.mjs`, so another font needs a new table.
 - **Forgiving on purpose.** A second try costs more than ten seconds, so the parser guesses a missing drawing word and an undeclared character instead of failing.
