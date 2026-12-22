@@ -1,7 +1,7 @@
 ---
 name: ww
 description: Picture explainer of a topic as a crayon-style HTML artifact, for someone three years into its field. Use when the user types /yuumi:ww <topic>; plain explain or artifact requests do not load it.
-version: 2.0.23
+version: 2.0.24
 argument-hint: [topic]
 ---
 

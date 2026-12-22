@@ -1,7 +1,7 @@
 ---
 name: explain
 description: Explain a topic like I'm one year into its field, right in the chat, as ASCII frames that follow one small running example. Use when the user types /yuumi:explain <topic> or wants a quick explainer in the terminal.
-version: 2.0.23
+version: 2.0.24
 argument-hint: [topic]
 ---
 
