@@ -91,7 +91,7 @@ And how is it different from Last-Modified?
 
 ![A live page: each question is in a speech balloon, with a comic strip or a table below it](docs/images/ww-live.en.webp)
 
-- The drawing took 5 to 8 seconds after each answer in our tests, and 11 to 16 seconds for the first one.
+- The drawing is usually on the page about 10 seconds after the answer. The first one takes about 20 seconds.
 - Claude chooses the drawing for each answer. If you want only comics, say so once, for example "draw everything as a comic from now on".
 - `/yuumi:ww-live off` ends it. `/clear` does too.
 - Very short replies, such as the one to "thanks", are not drawn.
@@ -217,4 +217,4 @@ Yuumi is the cat in *League of Legends* who rides on a teammate's back. The team
 
 ---
 
-To work on yuumi itself, start with [AGENTS.md](AGENTS.md). MIT license.
+To work on yuumi itself, start with [AGENTS.md](AGENTS.md). [MIT license](LICENSE).

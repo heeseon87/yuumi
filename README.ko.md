@@ -84,7 +84,7 @@ Claude Code에서 입력합니다.
 
 ![이어지는 페이지. 질문이 말풍선으로 들어가고 그 아래에 답이 만화나 표로 그려져 있음](docs/images/ww-live.ko.webp)
 
-- 시험해 보니 그림은 답이 끝나고 5초에서 8초 뒤에 나왔습니다. 첫 그림은 11초에서 16초가 걸렸습니다.
+- 그림은 답이 끝나고 보통 10초쯤 뒤에 올라갑니다. 첫 그림은 20초쯤 걸립니다.
 - 어떤 그림이 어울리는지는 답마다 Claude가 고릅니다. 만화로만 보고 싶으면 "이제부터는 만화로 그려 줘"처럼 한 번만 말하면 됩니다.
 - `/yuumi:ww-live off`로 끕니다. `/clear`를 해도 꺼집니다.
 - "고마워"에 하는 대답처럼 아주 짧은 답은 그리지 않습니다.
@@ -210,4 +210,4 @@ unzip JetBrainsMono.zip -d JetBrainsMono && fc-cache -fv
 
 ---
 
-yuumi를 직접 고치려면 [AGENTS.md](AGENTS.md)부터 읽어 주세요. MIT 라이선스입니다.
+yuumi를 직접 고치려면 [AGENTS.md](AGENTS.md)부터 읽어 주세요. [MIT 라이선스](LICENSE)입니다.

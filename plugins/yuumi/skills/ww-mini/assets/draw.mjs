@@ -272,10 +272,11 @@ const LIVE = `<style>
 // Opens at the newest answer. After a reload that brought no new one, the reader stays where they were.
 const LAST = `const last = at => { const asks = at.querySelectorAll('.ask'), key = 'live' + at.id + asks.length; if (!asks.length) return; let y; try { y = sessionStorage.getItem(key); addEventListener('scroll', () => { if (!at.hidden) sessionStorage.setItem(key, scrollY); }, { passive: true }); } catch {} y ? scrollTo(0, +y) : asks[asks.length - 1].scrollIntoView(); };`;
 const castOf = turns => turns.flatMap(t => { let sec; return t.src.split('\n').map(s => s.trim()).filter(s => { if (s.startsWith('##')) sec = true; return /^@\S/.test(s) && !(sec && /:(\s|$)/.test(s)); }); });
+const once = asked => [...new Map(asked.map(q => [q.toLowerCase().replace(/[\s?!.~…]+/g, ' ').trim() || q, q])).values()]; // a question asked again, because its answer was cut short or not drawn, stands there once
 function live(file, day) {
   const { title, turns } = JSON.parse(file), seed = { n: 1 }, heads = [], sections = [], links = new Map(), ko = /[가-힣]/.test(file), me = new Draw(150, false); me.h = 140; me.actor(75, 131, { name: '', colour: 'amber', body: BODY.person }, 1, { bare: true });
   turns.forEach((t, i) => { const story = read(t.src, castOf(turns.slice(0, i)).join('\n')); for (const [u, n] of story.links) links.set(u, n);
-    story.sections.forEach((s, k) => { heads.push(k || !t.asked.length ? '' : `<div class="ask">${me.svg()}<div>${t.asked.map(q => `<p>${esc(q)}</p>`).join('')}</div></div>\n`); sections.push([s.title, DRAW[s.kind](s, seed)]); }); });
+    story.sections.forEach((s, k) => { heads.push(k || !t.asked.length ? '' : `<div class="ask">${me.svg()}<div>${once(t.asked).map(q => `<p>${esc(q)}</p>`).join('')}</div></div>\n`); sections.push([s.title, DRAW[s.kind](s, seed)]); }); });
   const footer = `${ko ? `${day} · 이 세션에서 나온 답을 하나씩 그렸어요.` : `${day} · The answers of one session, drawn one by one.`}${links.size ? `<br>${ko ? '확인한 자료' : 'Sources'}: ${[...links].map(([u, t]) => `<a href="${esc(u)}">${esc(t)}</a>`).join(' · ')}` : ''}`;
   const [top, ...rest] = kit().page({ title, search: `Crayon drawings of the answers in one Claude session: ${title}`, h1: title, lang: ko ? 'ko' : 'en', sections, footer }).split('<section>');
   return { title, live: true, html: top.replace('<h1>', () => `${LIVE}\n<h1>`) + rest.map((s, i) => `${heads[i]}<section>${s}`).join('') };

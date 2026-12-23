@@ -1,7 +1,7 @@
 ---
 name: ww-live
 description: Live yuumi:ww-mini for a long session. From now on every answer in this session is also drawn, in seconds, under the user's question on one crayon-style HTML artifact. Use when the user types /yuumi:ww-live [question], or /yuumi:ww-live off to end it; plain explain or artifact requests do not load it.
-version: 2.0.30
+version: 2.0.31
 argument-hint: [question | off]
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../ww-mini/assets/draw.mjs" *)
 ---
