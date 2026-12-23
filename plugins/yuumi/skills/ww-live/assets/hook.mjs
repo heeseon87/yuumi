@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The hook of yuumi:ww-live, for UserPromptSubmit and Stop. It runs in every session, so it is silent and quick unless the session's live page is on,
+/* The hook of yuumi:ww-live, for UserPromptSubmit, Stop and the upload of an artifact. It runs in every session, so it is silent and quick unless the session's live page is on,
    and it never fails a prompt. The command turns the page on by writing ~/.yuumi/mini/live/<session>.json, and with `off` it removes that file.
    A prompt is only kept there, word for word, for draw.mjs --live to put above the drawing. Claude answers as if there were no page; when the turn
    ends, the Stop hook asks for the drawing of that answer. Asked any earlier, Claude draws and leaves the text answer out. */
@@ -23,6 +23,11 @@ try {
       state.quiet = /^\/(?:yuumi:)?(ww|ww-mini)(?![\w:-])/.test(prompt); // that skill draws its own page
       state.asked = state.quiet ? [] : [...(mine ? [] : state.asked), asked].filter(Boolean).slice(-3); state.drew = false; if (mine) state.asking = []; state.known = state.tasks || []; keep();
     }
+  } else if (input.hook_event_name === 'PostToolUse' && on && !state.quiet && input.tool_input.files?.some(f => f.path === path.join(state.dir || '', `mini-${state.day}.html`))) {
+    // The upload's answer is about 1,700 characters that would stay in the conversation for every drawing. Claude needs three things of it: the id, the version for the next update, and the link.
+    // The turn is not ended here with `continue: false`, although only the link is left to write: no Stop hook would run then, and terminals that wait for one show the session as busy for ever.
+    const { slug, version, url } = JSON.parse(input.tool_response[0].text);
+    if (slug && version && url) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: [{ type: 'text', text: `${input.tool_input.slug ? '' : `id ${slug}\n`}version ${version}\n${url}#${state.slug}` }] } }));
   } else if (input.hook_event_name === 'Stop' && on && !state.quiet) {
     // Too short to draw, such as the reply to a thank-you. While work goes on in the background, a reply is often only "I will tell you when it is done".
     // Only work that ends by itself, and began after the question: a dev server or the watch that Claude Code keeps on an updated artifact runs on through every answer.
