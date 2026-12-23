@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Runs in the page. data-k, data-parts, data-arrow and data-bad come from ww/assets/page.mjs; any other page is judged by its shapes alone.
+// Runs in the page. data-k, data-parts, data-arrow and data-bad come from page.mjs; any other page is judged by its shapes alone.
 export function inspect(least) {
   const out = new Set(), D = document, W = D.documentElement.clientWidth, short = s => { s = s.trim().replace(/\s+/g, ' '); return s.length > 40 ? s.slice(0, 38) + '…' : s; };
   const shown = e => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && !e.closest('defs, symbol, mask, pattern, clipPath, marker'); };

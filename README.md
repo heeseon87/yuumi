@@ -97,10 +97,6 @@ And how is it different from Last-Modified?
 - Very short replies, such as the one to "thanks", are not drawn.
 - **Your questions go on the page.** The first 240 characters of each one are saved to that private artifact. Codes of 24 characters or more are masked, but a short password is not.
 
-### The style alone: `artifact-style`
-
-`/yuumi:artifact-style` gives any page you ask Claude for the same crayon-on-paper look.
-
 ## Plans, drafts and reviews
 
 ### `interview`: find the holes in a plan

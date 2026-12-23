@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Finishes a yuumi:ww page:  node page.mjs page.html   writes index.html beside it, one screenshot per section in shots/, and prints whatever is
    cut off, overlapped, unreadable, or not drawn as written. page.html stays as you wrote it. Needs Node 22+ and Chrome (CHROME=/path if elsewhere).
-   - A page without the crayon of artifact-style/assets/starter.html gets it, below your <title> and <meta> and above your <style>.
+   - A page without the crayon of starter.html gets it, below your <title> and <meta> and above your <style>.
    - <icon name="lock" x="200" y="120" size="70" color="#dc9a00" rotate="0"/> inside a drawing becomes that icon, centred on x, y.
    - <script type="strip"> becomes the comic strip that it describes, in its place on the page:
 
@@ -44,7 +44,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { chrome, check, inspect, wipe } from '../../artifact-style/assets/check.mjs';
+import { chrome, check, inspect, wipe } from './check.mjs';
 import { INK, ICONS, BODY, MOODS, WEAR, named, feeling, top, tall, drawFace, rr, circle, clamp } from '../../ww-mini/assets/art.mjs';
 
 const HEX = { blue: ['#2c62c8', '#1f4fae'], green: ['#2c8c45', '#1f7235'], amber: ['#dc9a00', '#8a5d00'], red: ['#d63a24', '#c02f1b'], purple: ['#7b46b8', '#653699'], pink: ['#cc4486', '#ad2f6d'], teal: ['#14807a', '#0d645f'], ink: ['#33291f', '#33291f'] };
@@ -162,7 +162,7 @@ class Scene { // `checked`: a drawing of page.html, where whatever cannot be dra
   }
 }
 
-const STARTER = new URL('../../artifact-style/assets/starter.html', import.meta.url), CSS = `body { margin: 0; color: ${INK}; } h1 { font-size: 46px; line-height: 1.25; margin: 36px 0 10px; } h2 { font-size: 34px; line-height: 1.3; margin: 52px 0 12px; }
+const STARTER = new URL('./starter.html', import.meta.url), CSS = `body { margin: 0; color: ${INK}; } h1 { font-size: 46px; line-height: 1.25; margin: 36px 0 10px; } h2 { font-size: 34px; line-height: 1.3; margin: 52px 0 12px; }
 svg[role=img] { display: block; width: 100%; height: auto; } .strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; } .wide { overflow-x: auto; }
 footer { font-size: 15px; margin: 52px 0 30px; } a { color: ${dark('blue')}; }
 @media (max-width: 760px) { .strip { grid-template-columns: 1fr; } .wide svg { min-width: 860px; } h1 { font-size: 34px; } h2 { font-size: 28px; } }

@@ -1,7 +1,7 @@
 ---
 name: ww
 description: Picture explainer of a topic as a crayon-style HTML artifact, with comic strips where they fit, for someone three years into its field. Use when the user types /yuumi:ww <topic>; plain explain or artifact requests do not load it.
-version: 2.0.29
+version: 2.0.30
 argument-hint: [topic]
 ---
 
@@ -14,7 +14,9 @@ If that names no subject, explain the work in this conversation.
 
 Carry one small running example through the whole page, with real names and values when the topic lives in my system. Cut any sentence a picture already says.
 
-Load the `yuumi:artifact-style` skill for the look. Write the page as `page.html` in a new folder of the working directory, and finish it with `node "${CLAUDE_SKILL_DIR}/assets/page.mjs" page.html` instead of `check.mjs`: it adds the starter if you left it out, draws the props and strips below, writes `index.html`, which is the file to publish, and then checks and photographs it as `check.mjs` does.
+The page is a crayon _sketchbook_: drawings and handwriting sit straight on the paper. The crayon goes on the objects only: a colored outline, a pale wash, loose hatching. The paper behind them stays bare, and one color means one thing across the page.
+
+Write the page as `page.html` in a new folder of the working directory, starting from `${CLAUDE_SKILL_DIR}/assets/starter.html`. It gives only the paper, the fonts, the page width (`main`, 1320px) and the crayon; the rest is yours. Finish it with `node "${CLAUDE_SKILL_DIR}/assets/page.mjs" page.html`: it draws the props and strips below, writes `index.html`, which is the file to publish, takes screenshots, desktop and phone, and lists every text or shape that is cut off, overlapped, hidden, crossed by a line or too small. Fix that list, then look at the screenshots for what a script cannot judge.
 
 **Draw the scene, borrow the props, and let the characters speak.**
 
