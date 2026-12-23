@@ -4,21 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working in this
 
 ## Repository purpose
 
-`yuumi` is a **Claude Code plugin marketplace** (2.0). Two plugins, listed in `.claude-plugin/marketplace.json`:
+`yuumi` is a **Claude Code plugin marketplace** (2.0). One plugin, listed in `.claude-plugin/marketplace.json`:
 
 - **`plugins/yuumi`** (relative source) — the Tokyo Night statusline (`skills/statusline-setup/assets/statusline.mjs`) and ten skills: `interview`, `edit`, `explain`, `ww`, `ww-mini`, `ww-live`, `review`, `statusline-setup`, `statusline-doctor`, `crayon-theme-setup`. Commands are `/yuumi:<skill>`.
-- **`duet`** (`git-subdir` source: `mod/` of [heeseon87/duet](https://github.com/heeseon87/duet)) — the terminal mod for the Duet app. Its code, tests and version live in the duet repo; this repo only lists it.
 
-Users install with `/plugin marketplace add heeseon87/yuumi` then `/plugin install <plugin>@yuumi`. Claude Code only: the 1.x `npx skills` channel (Codex, Cursor, Hermes …) was retired in 2.0, along with the `design`, `explain-detail`, `implement`, `pretty`, `teach-me` and `update` skills. The old `explain-fast` is now `explain`.
+Users install with `/plugin marketplace add heeseon87/yuumi` then `/plugin install yuumi@yuumi`. Claude Code only: the 1.x `npx skills` channel (Codex, Cursor, Hermes …) was retired in 2.0, along with the `design`, `explain-detail`, `implement`, `pretty`, `teach-me` and `update` skills. The old `explain-fast` is now `explain`.
 
 ## Release workflow
 
-Publishing is "commit + push to `main`". Users update with `/plugin update <plugin>@yuumi`.
+Publishing is "commit + push to `main`". Users update with `/plugin update yuumi@yuumi`.
 
-**Before every push**, bump the version of each plugin you changed:
+**Before every push**, bump the version when you changed the plugin:
 
 - `yuumi`: `plugins/yuumi/.claude-plugin/plugin.json` → `version`, and the `version:` frontmatter in every `plugins/yuumi/skills/<name>/SKILL.md` (all ten). Keep them uniform.
-- `duet`: released from the duet repo (`mod/.claude-plugin/plugin.json` → `version`, then push there). Users get the commit `.claude-plugin/marketplace.json` pins by `sha`, so every mod release also moves that `sha` here to the duet commit that bumped the version, then pushes. A stale `sha` keeps installing the old mod.
 
 `README.md` and `README.ko.md` say the same thing in two languages: change both. Their pictures (`docs/images/`) are real output of the skills.
 

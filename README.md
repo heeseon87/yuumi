@@ -24,8 +24,6 @@ Then ask about something you are working on:
 /yuumi:explain why did my last migration lock the table?
 ```
 
-The marketplace holds a second plugin, [`duet`](#duet), which you only need if you use the Duet app.
-
 ## Which command do I need?
 
 | You want to | Command |
@@ -173,27 +171,11 @@ Then choose `JetBrainsMono Nerd Font` in your terminal's settings. With WSL, ins
 
 The paper grain needs Ghostty 1.3.1 or newer, or cmux.
 
-## Duet
-
-[Duet](https://github.com/heeseon87/duet) is a separate app that shows a design canvas and a code review side by side in your browser. The `duet` plugin connects it to Claude Code in your terminal: Claude can draw and change the design maps, and the comments and decisions that you write in Duet reach Claude.
-
-1. [Install Duet](https://github.com/heeseon87/duet#설치) and start it with `duet` in your repository.
-2. In Claude Code, run `/plugin install duet@yuumi`, then `/reload-plugins`.
-3. Run `/duet` to connect the session. Nothing is connected until you do.
-
-| Command | What it does |
-|---|---|
-| `/duet` | connects and lists the maps |
-| `/duet <map>` | connects and makes that map the one this terminal works from |
-| `/duet new <name> [title]` | makes an empty map |
-| `/duet off` | disconnects |
-
 ## Requirements
 
 - **Node.js 22 or newer**, on your `PATH`.
 - **Google Chrome or Chromium** for `ww`, which uses it to check its own pages. If it is in an unusual place, set `CHROME=/path/to/chrome`. `ww-mini` and `ww-live` do not need it.
 - **Operating system:** the statusline supports macOS, Linux and Windows. The picture skills have been tested only on macOS.
-- **Duet** has [its own requirements](https://github.com/heeseon87/duet#설치).
 
 ## What it does on your computer
 

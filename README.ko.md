@@ -24,8 +24,6 @@ Claude Code에서 입력합니다.
 /yuumi:explain 방금 돌린 마이그레이션이 왜 테이블을 잠갔어?
 ```
 
-마켓플레이스에는 [`duet`](#duet) 플러그인도 있습니다. Duet 앱을 쓸 때만 필요합니다.
-
 ## 어떤 명령을 쓰면 되나요?
 
 | 하고 싶은 일 | 명령 |
@@ -166,27 +164,11 @@ unzip JetBrainsMono.zip -d JetBrainsMono && fc-cache -fv
 
 종이 질감은 Ghostty 1.3.1 이상이나 cmux에서만 나옵니다.
 
-## Duet
-
-[Duet](https://github.com/heeseon87/duet)은 설계 캔버스와 코드 리뷰를 브라우저 한 화면에 보여 주는 별도의 앱입니다. `duet` 플러그인은 이 앱을 터미널의 Claude Code와 연결합니다. Claude가 설계 지도를 그리고 고칠 수 있고, Duet에 쓴 코멘트와 결정이 Claude에게 전달됩니다.
-
-1. [Duet을 설치](https://github.com/heeseon87/duet#설치)하고 저장소에서 `duet`으로 실행합니다.
-2. Claude Code에서 `/plugin install duet@yuumi`와 `/reload-plugins`를 실행합니다.
-3. `/duet`으로 세션을 연결합니다. 이 명령을 치기 전에는 아무것도 연결되지 않습니다.
-
-| 명령 | 하는 일 |
-|---|---|
-| `/duet` | 연결하고 지도 목록을 보여 줌 |
-| `/duet <지도>` | 연결하고 이 터미널이 기준으로 삼을 지도를 정함 |
-| `/duet new <이름> [제목]` | 빈 지도를 만듦 |
-| `/duet off` | 연결을 끊음 |
-
 ## 필요한 것
 
 - **Node.js 22 이상.** `PATH`에 있어야 합니다.
 - **Google Chrome이나 Chromium.** `ww`가 자기가 만든 페이지를 검사할 때 씁니다. 다른 위치에 설치했다면 `CHROME=/path/to/chrome`을 지정하세요. `ww-mini`와 `ww-live`에는 필요 없습니다.
 - **운영체제.** 상태줄은 macOS, Linux, Windows를 지원합니다. 그림 스킬은 macOS에서만 시험했습니다.
-- **Duet**에는 [별도의 요구 사항](https://github.com/heeseon87/duet#설치)이 있습니다.
 
 ## 내 컴퓨터에서 하는 일
 

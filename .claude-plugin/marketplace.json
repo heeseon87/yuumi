@@ -1,17 +1,12 @@
 {
   "name": "yuumi",
   "owner": { "name": "heeseon", "url": "https://github.com/heeseon87" },
-  "description": "Claude Code plugins by heeseon: a Tokyo Night statusline with workflow skills, and a terminal mod for Duet.",
+  "description": "Claude Code plugins by heeseon: a Tokyo Night statusline with workflow skills.",
   "plugins": [
     {
       "name": "yuumi",
       "source": "./plugins/yuumi",
       "description": "Tokyo Night powerline statusline, a crayon paper terminal theme, and workflow skills (edit, explain, interview, review)"
-    },
-    {
-      "name": "duet",
-      "source": { "source": "git-subdir", "url": "https://github.com/heeseon87/duet.git", "path": "mod", "sha": "e8df1957fa909ef9fb73bf8c3b1e7314bf7a8f10" },
-      "description": "Terminal mod for Duet: read and change Duet's design maps, take comments and decisions sent from Duet, connect and pin a map with /duet (needs the Duet app)"
     }
   ]
 }
