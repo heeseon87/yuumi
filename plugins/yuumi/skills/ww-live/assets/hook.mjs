@@ -21,11 +21,13 @@ try {
     else if (mine || on) {
       const asked = said(mine ? mine[1] : prompt); if (!mine && !asked) process.exit(0); // a notification, not the user
       state.quiet = /^\/(?:yuumi:)?(ww|ww-mini)(?![\w:-])/.test(prompt); // that skill draws its own page
-      state.asked = state.quiet ? [] : [...(mine ? [] : state.asked), asked].filter(Boolean).slice(-3); state.drew = false; if (mine) state.asking = []; keep();
+      state.asked = state.quiet ? [] : [...(mine ? [] : state.asked), asked].filter(Boolean).slice(-3); state.drew = false; if (mine) state.asking = []; state.known = state.tasks || []; keep();
     }
   } else if (input.hook_event_name === 'Stop' && on && !state.quiet) {
     // Too short to draw, such as the reply to a thank-you. While work goes on in the background, a reply is often only "I will tell you when it is done".
-    const busy = (input.background_tasks || []).length > 0, again = input.stop_hook_active, short = (input.last_assistant_message || '').trim().length < (busy ? 300 : 80);
+    // Only work that ends by itself, and began after the question: a dev server or the watch that Claude Code keeps on an updated artifact runs on through every answer.
+    const tasks = input.background_tasks || [], busy = tasks.some(t => ['shell', 'subagent', 'workflow', 'cloud session'].includes(t.type) && !(state.known || []).includes(t.id)), again = input.stop_hook_active, short = (input.last_assistant_message || '').trim().length < (busy ? 300 : 80);
+    state.tasks = tasks.map(t => t.id);
     // `asked` still holds a question here only when it is new: also one that the user typed while the last answer was being drawn.
     if (short || !state.asked.length && (again || state.drew)) { state.drew = false; state.asking = []; if (!busy) state.asked = []; keep(); }
     else {
