@@ -1,6 +1,6 @@
-/* What yuumi:wwtoon, yuumi:ww-mini and yuumi:wwtoon-mini can draw: characters, icons, faces and things to wear.
-   It imports nothing. wwtoon/assets/toon.mjs has the crayon that draws them.
-   sheet.mjs draws them all on one page, and names each word that a list in a SKILL.md or in toon.mjs still lacks. */
+/* What yuumi:ww and yuumi:ww-mini can draw: characters, icons, faces and things to wear.
+   It imports nothing. ww/assets/page.mjs has the crayon that draws them.
+   sheet.mjs draws them all on one page, and names each word that a list in a SKILL.md, story.md or page.mjs still lacks. */
 const INK = '#33291f', clamp = (v, a, b) => a > b ? (a + b) / 2 : Math.min(Math.max(v, a), b);
 const rr = (x, y, w, h, q) => `M${x + q} ${y}H${x + w - q}Q${x + w} ${y} ${x + w} ${y + q}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
 const circle = (x, y, q) => `M${x - q} ${y}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z`;

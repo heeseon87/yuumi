@@ -9,7 +9,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Runs in the page. data-k, data-parts, data-arrow and data-bad come from wwtoon/assets/toon.mjs; any other page is judged by its shapes alone.
+// Runs in the page. data-k, data-parts, data-arrow and data-bad come from ww/assets/page.mjs; any other page is judged by its shapes alone.
 export function inspect(least) {
   const out = new Set(), D = document, W = D.documentElement.clientWidth, short = s => { s = s.trim().replace(/\s+/g, ' '); return s.length > 40 ? s.slice(0, 38) + '…' : s; };
   const shown = e => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && !e.closest('defs, symbol, mask, pattern, clipPath, marker'); };
@@ -21,7 +21,8 @@ export function inspect(least) {
   const apart = (a, b) => { for (const P of [a, b]) for (let i = 0; i < 4; i++) { const [p, q] = [P[i], P[(i + 1) % 4]], n = [p[1] - q[1], q[0] - p[0]], L = Math.hypot(...n) || 1, on = Q => Q.map(z => (z[0] * n[0] + z[1] * n[1]) / L), A = on(a), B = on(b); if (Math.min(Math.max(...A), Math.max(...B)) - Math.max(Math.min(...A), Math.min(...B)) < 2) return true; } return false; };
   const within = (x, y, P) => { let s = 0; for (let i = 0; i < 4; i++) { const [p, q] = [P[i], P[(i + 1) % 4]], c = (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]); s += Math.sign(c); } return Math.abs(s) === 4; };
   for (const e of D.querySelectorAll('main[data-bad]')) for (const m of JSON.parse(e.dataset.bad)) out.add(m);
-  for (const e of D.querySelectorAll('icon')) out.add(`<icon name="${e.getAttribute('name')}"> is still a tag: run ww/assets/icons.mjs on the page`);
+  for (const e of D.querySelectorAll('icon')) out.add(`<icon name="${e.getAttribute('name')}"> is still a tag: render page.html with ww/assets/page.mjs`);
+  if (D.querySelector('script[type=strip]')) out.add('a strip is still a script: render page.html with ww/assets/page.mjs');
   for (const e of D.querySelectorAll('[data-icon]')) if (!(e instanceof SVGElement)) out.add(`icon "${e.dataset.icon}" is outside a drawing, where nothing shows: put its tag inside the <svg>`);
   const unpainted = new Map(); for (const e of D.querySelectorAll('svg :is(path, line, rect, circle, ellipse, polyline, polygon, text, g)')) for (const k of ['stroke', 'fill']) { const v = e.getAttribute(k); const own = v?.match(/^var\(\s*(--[\w-]+)\s*\)$/); if (v && (!CSS.supports(k, v) || own && !getComputedStyle(e).getPropertyValue(own[1]).trim())) { const m = `${e.closest('[data-icon]') ? `icon "${e.closest('[data-icon]').dataset.icon}"` : `<${e.localName}>`} has a colour that does not exist: "${v}"`; unpainted.set(m, 1); } }
   for (const m of unpainted.keys()) out.add(m);
@@ -115,7 +116,7 @@ const bands = () => {
 export const wipe = shots => { if (fs.existsSync(shots)) for (const f of fs.readdirSync(shots)) if (/^(\d+[a-z]?|rest-\d+|phone)\.png$/.test(f)) fs.unlinkSync(path.join(shots, f)); }; // pictures of an earlier page must not outlive a check that fails
 
 // Screenshots beside the page, and the list of faults: at 1400px, and what only a phone shows.
-export async function check(open, html, shots = path.join(path.dirname(html), 'shots')) {
+export async function check(open, html, shots = path.join(path.dirname(html), 'shots'), told = []) { // told: faults that the caller knows already
   wipe(shots); const [d, m] = await Promise.all([open(html, 1400), open(html, 390)]);
   const [bad, phone, plan] = await Promise.all([d.run(inspect, 11), m.run(inspect, 9), d.run(bands)]);
   await m.size(1500); fs.mkdirSync(shots, { recursive: true });
@@ -124,7 +125,7 @@ export async function check(open, html, shots = path.join(path.dirname(html), 's
     let b = p; for (let i = 0; i < 2; i++) { await d.size(Math.ceil(b.height) + 1); b = (await d.run(bands)).find(q => q.name === p.name) || b; } // a page that measures itself by the window moves
     await d.run(y => { scrollTo({ top: y, behavior: 'instant' }); return new Promise(ok => { requestAnimationFrame(() => requestAnimationFrame(() => ok())); setTimeout(ok, 1000); }); }, b.y); await snap(d, `${p.name}.png`, { x: 0, y: b.y, width: 1400, height: b.height, scale: 1 }); }
   await snap(m, 'phone.png');
-  const list = [...[...d.errors].slice(0, 5).map(e => `page error: ${e.slice(0, 200)}`), ...bad, ...phone.filter(p => / texts are under | screen$/.test(p) && !bad.includes(p)).map(p => `phone: ${p}`)];
+  const list = [...[...d.errors].slice(0, 5).map(e => `page error: ${e.slice(0, 200)}`), ...told, ...bad.filter(b => !told.length || !/ is still a (tag|script): /.test(b)), ...phone.filter(p => / texts are under | screen$/.test(p) && !bad.includes(p)).map(p => `phone: ${p}`)];
   console.log(list.length ? list.join('\n') : 'no overlaps, nothing cut off'); console.log(`${html}\n${shots}: ${plan.map(p => p.name).join(' ')} phone (.png)`); return list;
 }
 

@@ -1,193 +1,224 @@
-# yuumi 🐱
+# yuumi
 
-> A Claude Code plugin marketplace: a Tokyo Night statusline, a handful of workflow skills, and a terminal mod for Duet, a local design canvas and code review.
-> Your agent does the carrying. You ride along like Yuumi — slurping cup ramen, and (let's be honest) taking the credit.
+[한국어](README.ko.md)
 
-## Why "yuumi"?
+yuumi is a plugin marketplace for [Claude Code](https://code.claude.com/docs). Its skills turn Claude's explanations into pictures, find the holes in a plan, and help you understand a change before you review it. It also has a statusline that shows whether you are using up your rate limits too fast.
 
-In *League of Legends*, **Yuumi** is the cat who attaches to a teammate and rides into battle on their back. She doesn't walk the lane — she gets carried. The AD carry does the work; Yuumi tosses out a heal, a little speed, the occasional poke, and somehow finishes the game convinced *she* hard-carried. (She was eating cup ramen behind the ADC the whole time.)
+![Two of the four drawings that /yuumi:ww-mini made about JWTs: a three-panel comic and a flow of five numbered arrows between an app, two servers and a database](docs/images/ww-mini.en.webp)
 
-That's the whole idea — and in this story, **you're Yuumi.** Your coding **agent is the ADC**: it walks the lane, takes the fights, does the carrying. You attach to it, ride along, toss out the occasional buff (a prompt, a nudge, a skill), and come away having "carried." This marketplace is your Yuumi kit — a statusline to watch the lane for you, a few skills to buff the agent doing the work, and a line to the map it is building in Duet. Now sit back, eat your cup ramen, and shout it one more time: "Carry!" 😎
-
-Claude Code only. The statusline works on **macOS, Linux, and Windows**; the duet mod needs the [Duet](https://github.com/heeseon87/duet) app running on the same machine.
-
----
-
-## What you get
-
-Two plugins, from one marketplace:
-
-| Plugin | What it is | Platforms |
-|--------|------------|-----------|
-| **`yuumi`** | Tokyo Night statusline (HUD) + workflow skills: `interview`, `edit`, `explain`, `ww`, `wwtoon`, `ww-mini`, `wwtoon-mini`, `artifact-style`, `review`, plus `statusline-setup` / `statusline-doctor` and the `crayon-theme-setup` terminal theme | macOS · Linux · Windows |
-| **`duet`** | Terminal mod for [Duet](https://github.com/heeseon87/duet): read and change Duet's design maps from Claude Code, take comments and decisions sent from Duet, connect and pin a map with `/duet <map>` | wherever Duet runs (tested on macOS) |
+*From `/yuumi:ww-mini Why JWTs come as an access token and a refresh token`. Two of its four drawings; Claude finished the page in 17 seconds, without the upload.*
 
 ## Install
 
-Inside Claude Code (terminal):
+Type these in Claude Code:
 
 ```
 /plugin marketplace add heeseon87/yuumi
 /plugin install yuumi@yuumi
-/plugin install duet@yuumi
+/reload-plugins
 ```
 
-Install either or both. Then turn on the statusline once:
+Then ask about something you are working on:
+
+```
+/yuumi:explain why did my last migration lock the table?
+```
+
+The marketplace holds a second plugin, [`duet`](#duet), which you only need if you use the Duet app.
+
+## Which command do I need?
+
+| You want to | Command |
+|---|---|
+| understand something now, without leaving the terminal | [`/yuumi:explain`](#in-the-terminal-explain) |
+| get a picture page in about half a minute | [`/yuumi:ww-mini`](#on-a-page-ww-and-ww-mini) |
+| get a carefully drawn page that is worth keeping | [`/yuumi:ww`](#on-a-page-ww-and-ww-mini) |
+| have every answer of a long session drawn as you go | [`/yuumi:ww-live`](#for-a-whole-session-ww-live) |
+| find what a plan forgot, before you build it | [`/yuumi:interview`](#interview-find-the-holes-in-a-plan) |
+| fix many places in a long draft | [`/yuumi:edit`](#edit-leave-notes-where-the-text-is-wrong) |
+| understand someone else's pull request | [`/yuumi:review`](#review-understand-a-change-before-you-judge-it) |
+| see your limits, context and branch at all times | [`/yuumi:statusline-setup`](#statusline) |
+| make the terminal look like crayon on paper | [`/yuumi:crayon-theme-setup`](#crayon-terminal-theme) |
+
+## Explanations in pictures
+
+Every one of these takes a topic. Without a topic, the page skills explain the work in the current conversation. When the topic is part of your own system, the pictures use its real names and values.
+
+### In the terminal: `explain`
+
+`/yuumi:explain` opens with the one sentence to remember, then draws the few steps that lead to it. It is written for someone one year into the field. This is the third of five pictures from `/yuumi:explain Why does a database deadlock happen?`:
+
+```
+3. Each one now needs the row the other holds, and the waits close into a circle.
+
+  Ann (o_o)
+ ┌───────────┐    wants     ┌───────────┐
+ │    T1     │─────────────▶│ [LOCK: B] │
+ │  waiting  │              └─────┬─────┘
+ └───────────┘                    │
+       ▲                          │ held by   follow the arrows:
+       │ held by                  ▼           you never get out
+ ┌─────┴─────┐              ┌───────────┐
+ │ [LOCK: A] │◀─────────────│    T2     │
+ └───────────┘    wants     │  waiting  │
+                            └───────────┘
+                              Ben (o_o)
+```
+
+### On a page: `ww` and `ww-mini`
+
+These make a web page with big pictures and few words, written for someone three years into the field. Where the parts of a system act on each other step by step, they become characters in a comic strip; the rest is drawn in whatever form shows it best. To get only comics, say so: `/yuumi:ww as a comic: how a TLS handshake works`.
+
+The main difference is who draws:
+
+| | `ww` | `ww-mini` |
+|---|---|---|
+| Who draws | Claude draws the page itself, looks at it and improves it | Claude writes a short story, and a script draws it from ready-made characters and icons |
+| Time | a few minutes | about half a minute |
+| Good for | a topic that deserves its own drawings | everyday questions |
+| Where it goes | one Claude artifact for each topic | one artifact a day, `mini <date>`, with a tab for each topic |
+
+Artifacts are pages on claude.ai that only you can see until you share them. If your session has no artifact tool, `ww-mini` links the file on your disk.
+
+### For a whole session: `ww-live`
+
+Turn it on, then keep asking as usual. Claude answers in text first. Then it adds a small drawing of the answer to the same page, below your question.
+
+```
+/yuumi:ww-live Why does an ETag save bandwidth?
+And how is it different from Last-Modified?
+```
+
+![A live page: each question is in a speech balloon, with a comic strip or a table below it](docs/images/ww-live.en.webp)
+
+- The drawing took 5 to 8 seconds after each answer in our tests, and 11 to 16 seconds for the first one.
+- Claude chooses the drawing for each answer. If you want only comics, say so once, for example "draw everything as a comic from now on".
+- `/yuumi:ww-live off` ends it. `/clear` does too.
+- Very short replies, such as the one to "thanks", are not drawn.
+- **Your questions go on the page.** The first 240 characters of each one are saved to that private artifact. Codes of 24 characters or more are masked, but a short password is not.
+
+### The style alone: `artifact-style`
+
+`/yuumi:artifact-style` gives any page you ask Claude for the same crayon-on-paper look.
+
+## Plans, drafts and reviews
+
+### `interview`: find the holes in a plan
+
+`/yuumi:interview plan.md` reads your plan and asks what it leaves open: what happens when a step dies halfway, how you roll back, what you are deliberately not building. It asks a few questions at a time and builds on your answers. At the end it writes the decisions into the plan itself, not into a separate list of questions and answers.
+
+### `edit`: leave notes where the text is wrong
+
+Write what you want in curly braces, right where you want it:
+
+```markdown
+Our cache makes requests faster.
+{too vague, give the number from the benchmark}
+```
+
+Then run `/yuumi:edit draft.md`. Claude applies each note to the text around it, removes the braces and lists what it changed. You can name several files, and a rename in one is carried over to the others. With no file, it looks for notes in your Markdown files. Braces that belong to the text, such as code or JSON, are left alone.
+
+### `review`: understand a change before you judge it
+
+`/yuumi:review 128` takes a pull request number, a branch, a diff or a file. It starts with why the change was needed, lays out a route through its parts, and asks you to predict what comes next. It does not hand you a verdict, because the judgement is yours. If you want a list of bugs, use Claude Code's own `/code-review`.
+
+## Statusline
+
+![The statusline: version, model, effort, folder and branch on the first line; five-hour limit, weekly limit, session time and context on the second](docs/images/statusline.webp)
+
+Set it up once, then restart Claude Code:
 
 ```
 /yuumi:statusline-setup
 ```
 
-and restart Claude Code. The statusline appears at the bottom of the screen.
+The first line shows the Claude Code version, the model with its context size, the effort level, the folder and the git branch. A `⇡` after the version means that a newer one is out.
 
-## Update
+The second line shows, from left to right:
 
-```
-/plugin update yuumi@yuumi
-```
+- **The 5-hour limit and the weekly limit**, each with the time until it resets. The color compares what you have used with the time that has passed. No color means that you are using less than your share so far. Green, amber and orange mean that you are further and further ahead of it. In the picture, 58% is green because about half of the five hours is over.
+- **A weekly limit for one model**, if your plan has one.
+- **The length of the session.**
+- **How full the context is.** It turns amber at 40% and orange at 70%.
 
-No setup re-run needed. The statusline runs from a fixed copy at `~/.claude/hud/statusline.mjs`; the plugin's session-start hook refreshes that copy from the new version at the next session start.
+The icons need a [Nerd Font](https://www.nerdfonts.com/font-downloads), such as JetBrainsMono Nerd Font, and a terminal with 24-bit color.
 
----
+<details>
+<summary>Install a Nerd Font</summary>
 
-## The yuumi skills
-
-Plugin skills are called as **`/yuumi:<name>`**.
-
-#### `/yuumi:interview [plan-file]` — pressure-test a plan before you build it
-Reads a plan/spec file and **interviews you in depth** with pointed, non-obvious questions: technical implementation, UX, edge cases, tradeoffs, the things you haven't thought about yet. It keeps probing until the plan is solid, then writes the refined spec back to the file.
-- **Use it when** you have a rough plan and want the holes found *before* you write code.
-- **Output:** a sharpened spec, written to your plan file.
-
-#### `/yuumi:edit [files…]` — edit in place with `{curly-brace}` notes
-**Position is context.** Instead of copy-pasting text back and forth, you leave instructions *where they belong* — drop `{make this hit harder}` or `{too vague}` or `{cut}` right next to the line, and the skill applies each edit in context and removes the markers. Handles one file, several files, or (with no argument) finds every `{note}` in your docs.
-- **Use it when** you're revising long drafts or making consistent edits across multiple files and the copy-paste loop is tedious.
-- **Output:** the edited file(s) plus a short summary of every change made.
-
-#### `/yuumi:explain [topic]` — explain like I'm one year into the field, right in the chat
-Explains a topic pitched at a first-year junior in its field, as **a few big ASCII cartoons in the chat**: it opens with the one sentence to walk away with, then draws only the steps that lead there. Parts look like what they are, whatever is beside the point shrinks to a blank shape, and the few words sit next to the drawing. No HTML, no browser.
-- **Use it when** you want the picture now, in the terminal.
-- **Output:** the explanation in the conversation itself.
-
-#### `/yuumi:ww [topic]` — a picture explainer for someone three years into the field
-Explains a topic to someone three years into its field as **one HTML artifact with big pictures and few words**, in the crayon style of `artifact-style`.
-- **Use it when** the picture deserves a page you can keep or share, not just a terminal sketch.
-- **Output:** a published artifact.
-
-#### `/yuumi:wwtoon [topic]` — the same explainer, told as a comic strip
-`ww` as **crayon comic strips**: the parts of the topic become characters with faces, and they tell the story in speech balloons, one step per panel.
-- **Use it when** the topic is something that happens in order, such as a request, a failover or a deploy.
-- **Output:** a published artifact.
-
-#### `/yuumi:ww-mini [topic]` · `/yuumi:wwtoon-mini [topic]` — the same two explainers in under half a minute
-
-Claude writes a short story text and a script draws the page, so the drawings come from a fixed set of shapes. Use `ww` or `wwtoon` when a topic deserves its own drawings.
-
-#### `/yuumi:artifact-style` — the house style for HTML artifacts
-The look `ww` and `wwtoon` use, callable on its own: a crayon sketchbook page, where drawings and handwriting sit straight on the paper.
-- **Use it when** you want any artifact in this style.
-
-#### `/yuumi:review [PR number / branch / diff / file]` — understand someone else's change before you judge it
-Reviewing a change is hard because the real work is *understanding* it, and understanding has to come before any verdict. This walks you top-down through a PR, branch, or diff you didn't write, **building the mental model in dialogue** instead of handing you a passive summary: it opens with *why* the change exists before *what* it did, lays out a route through the parts so you always know where you are, draws rough ASCII sketches wherever you'd otherwise juggle structure in your head, and hands *you* the next prediction to make rather than making it for you. The judgment that follows stays yours — it builds the understanding, it doesn't rubber-stamp a verdict into your hands.
-- **Use it when** you have to review, or just get your head around, code someone else wrote — a PR, an unfamiliar diff, a branch.
-- **Output:** an accurate mental model of the change, built actively in your terminal — no passive essay to skim.
-
-### Statusline maintenance
-
-#### `/yuumi:statusline-setup` — one-time statusline install
-Copies the Tokyo Night statusline shipped in the plugin to `~/.claude/hud/statusline.mjs`, points `settings.json` `statusLine` at it, and backs up what it replaces. Run it once after installing.
-
-#### `/yuumi:statusline-doctor` — diagnose & auto-fix the statusline
-Runs an OS-aware checklist (node, the installed copy, executable bit, `settings.json` path, leftovers from the old `npx skills` install) and **fixes anything fixable**, then prints a pass/fail report.
-- **Use it when** the statusline is blank, stale, or misbehaving.
-
-### Terminal theme
-
-#### `/yuumi:crayon-theme-setup` — crayon paper terminal theme
-Puts the terminal on warm crayon paper, after [Duet](https://github.com/heeseon87/duet)'s crayon look: a paper palette and grain shader for Ghostty / cmux, a matching Claude Code theme (pick it in `/theme`), agnoster prompt chips and herdr colors. It installs only the pieces your machine has, backs up every file it changes, and `--remove` takes it all back out. Needs Ghostty 1.3.1+ or cmux for the shader.
-
----
-
-## The statusline
-
-Once set up, the HUD renders two lines (powerline segments on a Tokyo Night palette):
-
-- **Line 1** — IME indicator (가/A) · version · model (context size) · directory · git branch
-- **Line 2** — 5h / 7d rate-limit bars · per-model weekly limit (plans with model-scoped limits, e.g. Fable) · session duration · context bar
-
-The rate-limit bars are **allocation-aware**: the color isn't a fixed percentage, it's relative to how much time has elapsed in the window — so you can tell at a glance whether you're under- or over-spending your budget.
-
----
-
-## duet
-
-[Duet](https://github.com/heeseon87/duet) is a local app that puts a design canvas and a code review on one screen. It runs no agent of its own: this mod connects a terminal Claude Code session to it, so you can design in Duet and build from the terminal.
-
-- **Maps from the terminal.** `duet_map_list`, `duet_map_read`, `duet_map_create`, `duet_map_update` and `duet_map_reply` make, read and change Duet's maps. `duet_map_create` draws the first picture in the same call, taking boxes, lines, messages and decisions in `duet_map_update`'s shape; a picture that fails the checks makes nothing and comes back with what to fix. Changes show live on the canvas and are kept as revisions, marked with the terminal they came from. A new map is pinned when the terminal has none, and outside a Duet workspace it first opens the folder's git repository as one. Each line's kind is picked from the code that ties the two boxes (a held field, an injected one included, is an association) and that code is kept as the line's `via`; `duet_map_update` notes a line whose `via` points to another kind.
-- **Maps tied to code.** A new map covers the code from the commit it was made at to the working tree, so the canvas and Duet's review show the same changes. `duet_map_create` can tie it to a PR, branch or commit range instead (`code`), or to another repository or worktree than the terminal's folder (`repo`).
-- **Duet to the terminal.** Pick the terminal from the terminal slot on Duet's rail (with one terminal, it is picked for you). Canvas comments, decisions, review comments and messages typed in the box over the map then go into this session, and the answer comes back to the thread.
-- **Side questions on decisions.** A question asked with `q` in Duet's decision screen goes to the terminal whose agent opened the decision. A fork of that conversation answers it at once with no tools, even while a turn runs, and nothing of it is kept in the conversation. The main agent hears of these questions only when the decision is sent.
-- **The terminal in Duet.** Duet's rail and the box over the map show what the terminal is doing: whether a turn runs, the agent's last words, or the question or approval it waits on in the terminal.
-- **Connecting.** A session starts off Duet: no polling, no `duet_map_*` tools, no status line. `/duet` connects it and lists the maps, `/duet <map>` connects it and pins the map this terminal works from (for this session only), `/duet new <name> [title]` makes an empty map without a model turn and pins it, and `/duet off` unpins and disconnects.
-- **Status line.** `Duet · 📌 <map> · rev N · 결정 a/b` at the end of the hint line under the prompt, or `Duet 꺼짐` while Duet is not running.
-
-Install Duet first ([install](https://github.com/heeseon87/duet#설치)), then start it (`duet` in the repo you want to open); the mod finds it through `~/.duet` (`%USERPROFILE%\.duet` on Windows). Then run `/duet` in a terminal anywhere inside a Duet workspace, a worktree under it included.
-
----
-
-## Requirements
-
-- **[Node.js](https://nodejs.org/) 18+** in PATH. On Windows the standard installer (`C:\Program Files\nodejs`) is recommended; nvm-windows / fnm / volta also work.
-- **A [Nerd Font](https://github.com/ryanoasis/nerd-fonts/releases) terminal** for the statusline glyphs (see below). JetBrainsMono Nerd Font is recommended.
-- **A truecolor (24-bit) terminal** — the Tokyo Night palette uses 24-bit ANSI color. 256-color terminals won't render it correctly.
-
-## Troubleshooting
-
-```
-/yuumi:statusline-doctor
-```
-
-> **Coming from the old `npx skills` install (yuumi 1.x)?** Install the plugin, run `/yuumi:statusline-setup` (it repoints `settings.json` at `~/.claude/hud/`), then remove the old skill folders with `npx skills remove -g` for the `yuumi-*` skills — otherwise every skill shows up twice. Skills dropped in 2.0: `design`, `explain-detail`, `implement`, `pretty`, `teach-me`, `update`; the old `explain-fast` is now `explain`.
-
-## Platform notes
-
-On macOS/Linux, `statusLine.command` is the copy's path run via its `#!/usr/bin/env node` shebang (setup sets the executable bit). On Windows there is no shebang, so the command is an absolute `node.exe` + the path — it prefers `%ProgramFiles%\nodejs\node.exe` and falls back to the node binary that ran setup. If you switch node installations, re-run `/yuumi:statusline-setup` once.
-
-## Nerd Font setup
-
-Statusline icons require a [Nerd Font](https://github.com/ryanoasis/nerd-fonts/releases). We recommend JetBrainsMono Nerd Font.
-
-### macOS
+**macOS**
 
 ```bash
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
-Then set your terminal font to `JetBrainsMono Nerd Font`.
-
-### Windows
+**Windows**
 
 ```powershell
 winget install JanDeDobbeleer.OhMyPosh --source winget
 oh-my-posh font install
 ```
 
-Choose `JetBrainsMono`, then in Windows Terminal: Settings > [Your Profile] > Appearance > Font face > `JetBrainsMono Nerd Font`.
-
-### Linux
+**Linux**
 
 ```bash
-mkdir -p ~/.local/share/fonts
-cd ~/.local/share/fonts
+mkdir -p ~/.local/share/fonts && cd ~/.local/share/fonts
 curl -fLO https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip
-unzip JetBrainsMono.zip -d JetBrainsMono
-fc-cache -fv
+unzip JetBrainsMono.zip -d JetBrainsMono && fc-cache -fv
 ```
 
-Then set your terminal font to `JetBrainsMono Nerd Font`.
+Then choose `JetBrainsMono Nerd Font` in your terminal's settings. With WSL, install the font on Windows and choose it in Windows Terminal.
 
-> If you're using WSL, install the font on Windows and configure it in Windows Terminal instead of inside WSL.
+</details>
+
+## Crayon terminal theme
+
+`/yuumi:crayon-theme-setup` puts paper colors and a paper grain on your terminal. It covers Ghostty or cmux, Claude Code, the zsh agnoster prompt and herdr. It shows what it will change first, skips what you do not have, and backs up every file that it edits. To undo it, ask the same command to remove the theme.
+
+The paper grain needs Ghostty 1.3.1 or newer, or cmux.
+
+## Duet
+
+[Duet](https://github.com/heeseon87/duet) is a separate app that shows a design canvas and a code review side by side in your browser. The `duet` plugin connects it to Claude Code in your terminal: Claude can draw and change the design maps, and the comments and decisions that you write in Duet reach Claude.
+
+1. [Install Duet](https://github.com/heeseon87/duet#설치) and start it with `duet` in your repository.
+2. In Claude Code, run `/plugin install duet@yuumi`, then `/reload-plugins`.
+3. Run `/duet` to connect the session. Nothing is connected until you do.
+
+| Command | What it does |
+|---|---|
+| `/duet` | connects and lists the maps |
+| `/duet <map>` | connects and makes that map the one this terminal works from |
+| `/duet new <name> [title]` | makes an empty map |
+| `/duet off` | disconnects |
+
+## Requirements
+
+- **Node.js 22 or newer**, on your `PATH`.
+- **Google Chrome or Chromium** for `ww`, which uses it to check its own pages. If it is in an unusual place, set `CHROME=/path/to/chrome`. `ww-mini` and `ww-live` do not need it.
+- **Operating system:** the statusline supports macOS, Linux and Windows. The picture skills have been tested only on macOS.
+- **Duet** has [its own requirements](https://github.com/heeseon87/duet#설치).
+
+## What it does on your computer
+
+- **Hooks.** The `yuumi` plugin runs a small script when a session starts, to keep the statusline up to date. A second one runs with each prompt and at the end of each turn, and does nothing unless you turned on a live page.
+- **Files.** The statusline is copied to `~/.claude/hud/`, and `~/.claude/settings.json` points to it. `ww-mini` and `ww-live` keep their stories in `~/.yuumi/mini/` and write the page into your working folder as `mini-<date>.html`.
+- **Network.** The statusline asks the npm registry for the latest Claude Code version. To show a weekly limit for one model, it also asks `api.anthropic.com`, with the sign-in that Claude Code already stored on your computer. The token goes nowhere else. On macOS you may see a Keychain question for `node` the first time.
+
+## Update, repair, remove
+
+- **Update:** `/plugin update yuumi@yuumi`. The statusline follows at the next session start.
+- **Repair the statusline:** `/yuumi:statusline-doctor` finds what is wrong and fixes what it can.
+- **Remove:** Remove the crayon theme first, if you use it. Then run `/plugin uninstall yuumi@yuumi`, delete `statusLine` from `~/.claude/settings.json`, and delete `~/.claude/hud/statusline.mjs`.
+
+**On Windows**, run `/yuumi:statusline-setup` again after you switch to another Node installation.
+
+**From yuumi 1.x**, which was installed with `npx skills`: remove the old `yuumi-*` skills with `npx skills remove -g`, or every skill appears twice.
+
+## Why "yuumi"?
+
+Yuumi is the cat in *League of Legends* who rides on a teammate's back. The teammate does the fighting, and Yuumi helps out from up there and shares the win. With a coding agent, you are the cat.
 
 ---
 
-*Your agent carries. You take the credit. That's the yuumi way. 🐱*
+To work on yuumi itself, start with [AGENTS.md](AGENTS.md). MIT license.

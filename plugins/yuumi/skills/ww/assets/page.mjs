@@ -1,25 +1,24 @@
 #!/usr/bin/env node
-/* Crayon comic pages. Write only the story in page.mjs, then run:  node toon.mjs page.mjs
-   It writes index.html beside page.mjs, one screenshot per section in shots/, and prints whatever is cut off,
-   overlapped, unreadable, or not drawn as written. Needs Node 22+ and Chrome (CHROME=/path if elsewhere).
+/* Finishes a yuumi:ww page:  node page.mjs page.html   writes index.html beside it, one screenshot per section in shots/, and prints whatever is
+   cut off, overlapped, unreadable, or not drawn as written. page.html stays as you wrote it. Needs Node 22+ and Chrome (CHROME=/path if elsewhere).
+   - A page without the crayon of artifact-style/assets/starter.html gets it, below your <title> and <meta> and above your <style>.
+   - <icon name="lock" x="200" y="120" size="70" color="#dc9a00" rotate="0"/> inside a drawing becomes that icon, centred on x, y.
+   - <script type="strip"> becomes the comic strip that it describes, in its place on the page:
 
-   export default ({ page, strip, panel, scene }) => page({
-     title: 'Tab title', search: 'one or two English sentences on what the page shows', h1: 'Heading',
-     sections: [                      // first section may leave out its heading: [null, ...]
-       ['Section heading', strip(     // three or four panels
-         panel(s => {                 // 440 wide (660 in a strip of two); floor, names and balloons place themselves
-           s.tag('① 읽기');
-           const r = s.who(110, 'reader', 'blue', { shape: 'can', glasses: true });
-           const w = s.who(330, 'writer', 'green', { shape: 'can', prop: 'pencil', mood: 'worry' });
-           s.arrow(r, w, 'blue', { label: 'UPDATE' });
-           s.say(r, '저는 읽기 전용이라\n넘길게요!');  s.say(w, '썼어요!');
-           s.note('caption along the bottom');
-         }), panel(...), panel(...))],
-       ['A comparison', scene(1320, 420, s => { ... })],   // one drawing, no frame, free placement
-     ],
-     footer: 'HTML with the source links' });
+   <script type="strip">
+   const reader = (s, x, o) => s.who(x, 'reader', 'blue', { shape: 'can', glasses: true, ...o });   // later strips can use it too
+   strip(                             // three or four panels
+     panel(s => {                     // 440 wide (660 in a strip of two); floor, names and balloons place themselves
+       s.tag('① 읽기');
+       const r = reader(s, 110), w = s.who(330, 'writer', 'green', { shape: 'can', prop: 'pencil', mood: 'worry' });
+       s.arrow(r, w, 'blue', { label: 'UPDATE' });
+       s.say(r, '저는 읽기 전용이라\n넘길게요!');  s.say(w, '썼어요!');
+       s.note('caption along the bottom');
+     }), panel(...), panel(...));
+   scene(1320, 420, s => { ... });    // one drawing without a frame, for what has no order; you place everything
+   </script>
 
-   Colours: blue green amber red purple pink teal ink. x, y are SVG units, y grows down.
+   Colours: blue #2c62c8, green #2c8c45, amber #dc9a00, red #d63a24, purple #7b46b8, pink #cc4486, teal #14807a, ink #33291f, or any #hex. x, y are SVG units, y grows down.
    who(x, name, colour, { shape, mood, wear, prop, side:'L'|'R', glasses, cap, wave, y, k })  y = floor, k = scale; in a panel a big one shrinks to fit
      shape: box can (a database) bean doc chest (these five also take w, h)   people by their hair: person bob bun curly
        cat dog bear rabbit bird fish turtle bee octopus elephant (PostgreSQL) whale (Docker) penguin (Linux) snake (Python) crab (Rust)
@@ -43,7 +42,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import { chrome, check, inspect, wipe } from '../../artifact-style/assets/check.mjs';
 import { INK, ICONS, BODY, MOODS, WEAR, named, feeling, top, tall, drawFace, rr, circle, clamp } from '../../ww-mini/assets/art.mjs';
 
@@ -55,7 +55,7 @@ const W = (s, size) => { if (measure) return measure(s) * size; if (!widths.has(
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const r = n => Math.round(n * 10) / 10;
 
-class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn as written goes to `bad` and from there to the list of faults
+class Scene { // `checked`: a drawing of page.html, where whatever cannot be drawn as written goes to `bad` and from there to the list of faults
   constructor(w, h, panel) { Object.assign(this, { w, h, panel, a: [], l: [], t: [], says: [], alt: [], bad: new Set(), links: new Map(), k: 1, floor: panel ? 366 : h - 60 }); }
   at(x, y, k, fn, rot = 0) {
     const [a, l, k0] = [this.a, this.l, this.k]; this.a = []; this.l = []; this.k = k0 * k; fn(); this.k = k0;
@@ -162,6 +162,11 @@ class Scene { // `checked`: a page.mjs drawing, where whatever cannot be drawn a
   }
 }
 
+const STARTER = new URL('../../artifact-style/assets/starter.html', import.meta.url), CSS = `body { margin: 0; color: ${INK}; } h1 { font-size: 46px; line-height: 1.25; margin: 36px 0 10px; } h2 { font-size: 34px; line-height: 1.3; margin: 52px 0 12px; }
+svg[role=img] { display: block; width: 100%; height: auto; } .strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; } .wide { overflow-x: auto; }
+footer { font-size: 15px; margin: 52px 0 30px; } a { color: ${dark('blue')}; }
+@media (max-width: 760px) { .strip { grid-template-columns: 1fr; } .wide svg { min-width: 860px; } h1 { font-size: 34px; } h2 { font-size: 28px; } }
+`;
 function kit() {
   let seed = 1;
   const draw = (w, h, fn, panel) => { const s = new Scene(w, h, panel); s.checked = true; fn(s); s.layout(); if (!s.a.length && s.t.length < 2) s.bad.add('nothing is drawn here'); return s; };
@@ -171,27 +176,64 @@ function kit() {
     panel: fn => n => draw({ 2: 660, 3: 440 }[n] || 440, 420, fn, true),
     scene: (w, h, fn) => `<div class="wide">${draw(w, h, fn).svg()}</div>`,
     page: ({ title, search = '', h1 = title, lang = 'ko', sections, footer = '', css = '' }) => {
-      const bad = []; sections = sections.map(q => parts(q, bad)); const starter = fs.readFileSync(new URL('../../artifact-style/assets/starter.html', import.meta.url), 'utf8').replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>\n<meta name="claude:search" content="${esc(search)}">`);
+      const bad = []; sections = sections.map(q => parts(q, bad)); const starter = fs.readFileSync(STARTER, 'utf8').replace(/<title>.*?<\/title>/, () => `<title>${esc(title)}</title>\n<meta name="claude:search" content="${esc(search)}">`);
       return `<!DOCTYPE html>\n<html lang="${lang}">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n${starter}\n<style>
-body { margin: 0; color: ${INK}; } h1 { font-size: 46px; line-height: 1.25; margin: 36px 0 10px; } h2 { font-size: 34px; line-height: 1.3; margin: 52px 0 12px; }
-svg[role=img] { display: block; width: 100%; height: auto; } .strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; } .wide { overflow-x: auto; }
-footer { font-size: 15px; margin: 52px 0 30px; } a { color: ${dark('blue')}; }
-@media (max-width: 760px) { .strip { grid-template-columns: 1fr; } .wide svg { min-width: 860px; } h1 { font-size: 34px; } h2 { font-size: 28px; } }
-${css}</style>\n<main${bad.length ? ` data-bad="${esc(JSON.stringify(bad))}"` : ''}>\n<h1>${esc(h1)}</h1>\n${sections.map(([h, ...b]) => `<section>${h ? `<h2>${esc(h)}</h2>` : ''}\n${b.join('\n')}\n</section>`).join('\n')}\n<footer>${footer}</footer>\n</main>\n</html>\n`;
+${CSS}${css}</style>\n<main${bad.length ? ` data-bad="${esc(JSON.stringify(bad))}"` : ''}>\n<h1>${esc(h1)}</h1>\n${sections.map(([h, ...b]) => `<section>${h ? `<h2>${esc(h)}</h2>` : ''}\n${b.join('\n')}\n</section>`).join('\n')}\n<footer>${footer}</footer>\n</main>\n</html>\n`;
     } };
 }
 
-export { Scene, W, setMeasure, hex, dark, esc, kit, chrome, inspect };
+export { Scene, W, setMeasure, esc, kit };
+
+// <icon> tags become their drawings. One that cannot be drawn stays where it is, and is named in `bad`.
+const TAKES = ['name', 'x', 'y', 'size', 'color', 'rotate'];
+const props = (html, bad) => html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\s*>|<icon\b((?:"[^"]*"|'[^']*'|[^>"'])*)>(?:[^<]*<\/icon>)?/gi, (tag, attrs) => {
+  if (attrs === undefined) { if (/^<script/i.test(tag) && /<icon\b/i.test(tag)) bad.add('a <script> on the page makes <icon> tags: write them into the drawing itself, or use s.icon in a strip'); return tag; }
+  const a = Object.fromEntries([...attrs.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'\/>]+))/g)].map(m => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4]])), id = named(a.name, ICONS), [x, y, size, turn] = [a.x, a.y, a.size ?? 70, a.rotate ?? 0].map(v => v === undefined || v === '' ? NaN : +v);
+  const why = !id ? `no icon "${a.name}": use a name from the list in ww/SKILL.md, or draw it yourself` : [x, y, size, turn].some(v => !Number.isFinite(v)) || size <= 0 ? `icon "${a.name}" needs plain numbers: ${tag}` : Object.keys(a).find(k => !TAKES.includes(k)) ? `icon "${a.name}" takes ${TAKES.join(', ')}: ${tag}` : '';
+  if (why) { bad.add(why); return tag; }
+  const s = new Scene(0, 0); s.at(x, y, Math.round(size / 70 * 1000) / 1000, () => s.drawIcon(id, a.color || 'ink'), turn); return `<g data-icon="${id}">${s.a.join('')}</g>`;
+});
+
+// The strips are read once and run as one script, so that a character made in the first can be used in the next. Returns the function that draws the page with the widths known so far, and tells what it could not draw.
+function compose(source) {
+  const bad = new Set(), strips = [], STRIP = /<!--[\s\S]*?-->|<script\b[^>]*\btype\s*=\s*["']?strip["']?[^>]*>([\s\S]*?)<\/script\s*>/gi;
+  for (const m of source.matchAll(STRIP)) if (m[1] !== undefined) strips.push({ code: m[1], line: source.slice(0, m.index).split('\n').length });
+  const live = source.replace(/<!--[\s\S]*?-->/g, ''); if ((live.match(/<script\b[^>]*\btype\s*=\s*["']?strip\b/gi) || []).length > strips.length) bad.add('a <script type="strip"> has no </script>, so it is not drawn');
+  for (const [, type, code] of live.matchAll(/<script\b[^>]*\btype\s*=\s*["']?([^\s"'>]+)[^>]*>([\s\S]*?)<\/script\s*>/gi)) if (!/^(strip|module|.*(java|ecma)script)$/i.test(type) && /\b(strip|panel|scene)\s*\(/.test(code)) bad.add(`<script type="${type}"> is not drawn: write type="strip"`);
+  const where = i => `strip ${i + 1} (line ${strips[i].line})`, NAMES = ['begin', 'strip', 'panel', 'scene', 'W', 'INK'], read = (code, i) => { try { return new Function(...NAMES, code); } catch (e) { throw Error(i === undefined ? `the strips are one script: ${e.message}` : `${where(i)}: ${e.message}`); } };
+  const joined = n => strips.slice(0, n).map((s, i) => `begin(${i});\n${s.code}\n;`).join('');
+  strips.forEach((s, i) => { read(s.code, i); try { read(joined(i + 1)); } catch (e) { throw Error(`${where(i)}: ${e.message.replace('the strips are one script: ', '')}: the strips are one script, so an earlier one has it`); } }); const all = read(joined());
+  const html = props(source, bad), look = CSS.replace('svg[role=img]', ':is(.toon-strip, .toon-wide) svg').replaceAll('.strip', '.toon-strip').replaceAll('.wide', '.toon-wide');
+  const starter = /id=["']crayon["']/.test(html) ? '' : fs.readFileSync(STARTER, 'utf8').replace(/<title>.*?<\/title>\s*/, ''), lang = /[가-힣]/.test(html) ? 'ko' : 'en';
+  return () => {
+    const K = kit(), out = strips.map(() => []); let now = 0; const add = s => { out[now].push(s); return s; };
+    globalThis.drawStrips = () => all(i => { now = i; }, (...ps) => add(K.strip(...ps)), K.panel, (w, h, fn) => add(K.scene(w, h, fn)), W, INK);
+    try { vm.runInThisContext('drawStrips()', { timeout: 5000 }); } catch (e) { throw Error(`${where(now)}: ${e.message}`); }
+    const told = [...bad, ...out.flatMap((s, i) => s.length ? [] : [`${where(i)} draws nothing: call strip(...) or scene(...) in it`])]; let n = 0;
+    let page = html.replace(STRIP, (all, code) => code === undefined ? all : out[n++].join('\n').replaceAll('<div class="strip"', '<div class="toon-strip"').replaceAll('<div class="wide"', '<div class="toon-wide"'));
+    const own = `${starter}\n<style>\n${look}</style>\n`; if (/<!doctype|<html\b/i.test(page)) { // a whole document: above its first style, or where its content begins
+      let at = -1; page.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script\s*>|(<style\b|<\/head\s*>|<body\b|<main\b)/gi, (m, hit, i) => { if (hit && at < 0) at = i; }); if (at < 0) at = page.match(/^[\s\S]*?(?:<html\b[^>]*>|<!doctype[^>]*>(?!\s*<html\b))/i)[0].length;
+      return { page: page.slice(0, at) + own + page.slice(at), told }; }
+    const head = page.match(/^(?:\s*(?:<title>[\s\S]*?<\/title>|<(?:meta|link)\b[^>]*>))*/)[0];
+    return { page: `<!DOCTYPE html>\n<html lang="${lang}">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n${head.trim()}\n${own}${page.slice(head.length)}\n</html>\n`, told };
+  };
+}
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-const src = path.resolve(process.argv[2] || 'page.mjs'), html = path.join(path.dirname(src), 'index.html');
-wipe(path.join(path.dirname(src), 'shots')); const { default: story } = await import(pathToFileURL(src).href), rough = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'toon-')), 'rough.html');
-try { fs.writeFileSync(rough, story(kit())); await chrome(async open => { // a rough page first: Chrome measures its words, and index.html is written with the real widths
-  const p = await open(rough, 1400);
-  const got = await p.run(async ss => { await Promise.race([document.fonts.load('700 100px Gaegu', ss.join('')), new Promise(ok => setTimeout(ok, 8000))]); const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return [document.fonts.check('700 100px Gaegu'), ss.map(s => x.measureText(s).width / 100)]; }, [...unknown]);
-  [...unknown].forEach((s, i) => widths.set(s, got[1][i])); story(kit());
-  const more = [...unknown].filter(s => !widths.has(s)); (await p.run(ss => { const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return ss.map(s => x.measureText(s).width / 100); }, more)).forEach((w, i) => widths.set(more[i], w)); // lines that were broken anew
-  fs.writeFileSync(html, story(kit())); if (!got[0]) console.log('warning: the Gaegu font did not load, so widths are approximate');
-  await check(open, html);
-}); } finally { fs.rmSync(path.dirname(rough), { recursive: true, force: true }); }
+const src = path.resolve(process.argv[2] || 'page.html'), html = path.join(path.dirname(src), 'index.html'), rough = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'page-')), 'rough.html'), mine = () => fs.existsSync(html) && fs.readFileSync(html, 'utf8').includes('.toon-strip {'); let made = false;
+try {
+  if (src === html) throw Error('call your page page.html: index.html is the file that this script writes');
+  if (fs.existsSync(html) && !mine()) throw Error(`${html} is someone else's page: put page.html in a new folder`);
+  wipe(path.join(path.dirname(src), 'shots')); const draw = compose(fs.readFileSync(src, 'utf8')); fs.writeFileSync(rough, draw().page);
+  await chrome(async open => {
+    if (unknown.size) { // a rough page first: Chrome measures its words, and index.html is written with the real widths
+      const p = await open(rough, 1400);
+      const got = await p.run(async ss => { await Promise.race([document.fonts.load('700 100px Gaegu', ss.join('')), new Promise(ok => setTimeout(ok, 8000))]); const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return [document.fonts.check('700 100px Gaegu'), ss.map(s => x.measureText(s).width / 100)]; }, [...unknown]);
+      [...unknown].forEach((s, i) => widths.set(s, got[1][i])); draw();
+      const more = [...unknown].filter(s => !widths.has(s)); (await p.run(ss => { const x = document.createElement('canvas').getContext('2d'); x.font = '700 100px Gaegu, "Gowun Dodum"'; return ss.map(s => x.measureText(s).width / 100); }, more)).forEach((w, i) => widths.set(more[i], w)); // lines that were broken anew
+      if (!got[0]) console.log('warning: the Gaegu font did not load, so widths are approximate');
+    }
+    const { page, told } = draw(); fs.writeFileSync(html, page); made = true; await check(open, html, undefined, told);
+  });
+} catch (e) { if (!made && src !== html && mine()) fs.rmSync(html); /* the page of an earlier run must not be published for this one */ console.log(`${made ? 'not checked' : 'not drawn'}: ${e.message}`); process.exitCode ||= 1; } finally { fs.rmSync(path.dirname(rough), { recursive: true, force: true }); }
 }

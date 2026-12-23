@@ -2,10 +2,10 @@
 /* Every character, icon, face and accessory on one page:  node sheet.mjs <folder>  writes <folder>/index.html. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { Scene, kit, setMeasure } from '../../wwtoon/assets/toon.mjs';
+import { Scene, kit, setMeasure } from '../../ww/assets/page.mjs';
 import { ICONS, BODY, MOODS, WEAR } from './art.mjs';
 
-for (const f of ['../SKILL.md', '../../wwtoon-mini/SKILL.md', '../../wwtoon/assets/toon.mjs', '../../ww/SKILL.md']) { const list = new Set(fs.readFileSync(new URL(f, import.meta.url), 'utf8').split('*/')[0].match(/[a-z]+/g)), gone = (f.includes('/ww/') ? Object.keys(ICONS) : [BODY, ICONS, WEAR].flatMap(Object.keys).concat(MOODS)).filter(w => !list.has(w)); if (gone.length) console.log(`${f} does not list ${gone.join(' ')}`); }
+for (const f of ['story.md', '../../ww/assets/page.mjs', '../../ww/SKILL.md']) { const list = new Set(fs.readFileSync(new URL(f, import.meta.url), 'utf8').split('*/')[0].match(/[a-z]+/g)), gone = (f.endsWith('SKILL.md') ? Object.keys(ICONS) : [BODY, ICONS, WEAR].flatMap(Object.keys).concat(MOODS)).filter(w => !list.has(w)); if (gone.length) console.log(`${f} does not list ${gone.join(' ')}`); }
 setMeasure(s => s.length * .5);
 const COLOURS = ['blue', 'green', 'amber', 'red', 'purple', 'pink', 'teal'], dir = path.resolve(process.argv[2] || '.');
 const sheet = (list, cols, cell, draw) => { const s = new Scene(1320, Math.ceil(list.length / cols) * cell, false), w = 1320 / cols; list.forEach((v, i) => draw(s, v, w * (i % cols + .5), cell * Math.floor(i / cols), COLOURS[i % 7])); return `<div class="wide">${s.svg()}</div>`; };

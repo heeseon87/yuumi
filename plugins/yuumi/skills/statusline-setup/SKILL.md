@@ -1,7 +1,7 @@
 ---
 name: statusline-setup
 description: Install the Tokyo Night statusline in Claude Code (one-time) — copies the statusline shipped with the yuumi plugin to ~/.claude/hud/statusline.mjs and points settings.json statusLine at it
-version: 2.0.27
+version: 2.0.28
 # Setup edits settings.json: only the user starts it.
 disable-model-invocation: true
 ---
@@ -38,7 +38,7 @@ No re-run needed. After `/plugin update`, the plugin's `SessionStart` hook (`ass
 ## After setup
 
 The statusline shows:
-- **Line 1** — IME indicator (가/A) · version · model (context) · effort level · directory · git branch (powerline segments)
+- **Line 1** — version · model (context) · effort level · directory · git branch (powerline segments)
 - **Line 2** — 5h / 7d rate-limit bars · per-model weekly limit (see below) · session duration · context bar
 
 Requires a **Nerd Font** terminal and **truecolor (24-bit)** support.
