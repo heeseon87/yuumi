@@ -1,7 +1,7 @@
 ---
 name: ww-mini
 description: Mini yuumi:ww. Picture explainer of a topic as a crayon-style HTML artifact, with comic strips where they fit, written as a short story text that a script draws. Use when the user types /yuumi:ww-mini <topic>; plain explain or artifact requests do not load it.
-version: 2.0.31
+version: 2.0.32
 argument-hint: [topic]
 effort: low
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/assets/draw.mjs" *)

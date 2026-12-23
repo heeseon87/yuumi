@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md)
 
-yuumi is a plugin marketplace for [Claude Code](https://code.claude.com/docs). Its skills turn Claude's explanations into pictures, find the holes in a plan, and help you understand a change before you review it. It also has a statusline that shows whether you are using up your rate limits too fast.
+yuumi is a plugin marketplace for [Claude Code](https://code.claude.com/docs). Its skills turn Claude's explanations into pictures, find the holes in a plan, and apply the notes that you leave in a draft. It also has a statusline that shows whether you are using up your rate limits too fast.
 
 ![Two of the four drawings that /yuumi:ww-mini made about JWTs: a three-panel comic and a flow of five numbered arrows between an app, two servers and a database](docs/images/ww-mini.en.webp)
 
@@ -34,7 +34,6 @@ Then ask about something you are working on:
 | have every answer of a long session drawn as you go | [`/yuumi:ww-live`](#for-a-whole-session-ww-live) |
 | find what a plan forgot, before you build it | [`/yuumi:interview`](#interview-find-the-holes-in-a-plan) |
 | fix many places in a long draft | [`/yuumi:edit`](#edit-leave-notes-where-the-text-is-wrong) |
-| understand someone else's pull request | [`/yuumi:review`](#review-understand-a-change-before-you-judge-it) |
 | see your limits, context and branch at all times | [`/yuumi:statusline-setup`](#statusline) |
 | make the terminal look like crayon on paper | [`/yuumi:crayon-theme-setup`](#crayon-terminal-theme) |
 
@@ -95,7 +94,7 @@ And how is it different from Last-Modified?
 - Very short replies, such as the one to "thanks", are not drawn.
 - **Your questions go on the page.** The first 240 characters of each one are saved to that private artifact. Codes of 24 characters or more are masked, but a short password is not.
 
-## Plans, drafts and reviews
+## Plans and drafts
 
 ### `interview`: find the holes in a plan
 
@@ -111,10 +110,6 @@ Our cache makes requests faster.
 ```
 
 Then run `/yuumi:edit draft.md`. Claude applies each note to the text around it, removes the braces and lists what it changed. You can name several files, and a rename in one is carried over to the others. With no file, it looks for notes in your Markdown files. Braces that belong to the text, such as code or JSON, are left alone.
-
-### `review`: understand a change before you judge it
-
-`/yuumi:review 128` takes a pull request number, a branch, a diff or a file. It starts with why the change was needed, lays out a route through its parts, and asks you to predict what comes next. It does not hand you a verdict, because the judgement is yours. If you want a list of bugs, use Claude Code's own `/code-review`.
 
 ## Statusline
 
